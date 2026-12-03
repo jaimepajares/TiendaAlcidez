@@ -1,0 +1,44 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import type { DatabaseHealthPort } from '../../application/ports/DatabaseHealthPort';
+import type { FileStoragePort } from '../../application/ports/FileStoragePort';
+import type { AppConfig } from '../../infrastructure/config/env';
+
+export interface ServerDependencies {
+  config: AppConfig;
+  health: DatabaseHealthPort;
+  storage: FileStoragePort;
+}
+
+/**
+ * Composition HTTP: registra las rutas y las dependencias ya resueltas por el
+ * composition root (`src/main.ts`).
+ */
+export function buildServer(deps: ServerDependencies): FastifyInstance {
+  const app = Fastify({ logger: { level: deps.config.LOG_LEVEL } });
+
+  // Liveness: no toca dependencias. Es la startup probe de Cloud Run.
+  app.get('/health', async () => ({ status: 'ok' }));
+
+  // Readiness: verifica la base de datos.
+  app.get('/ready', async (_request, reply) => {
+    try {
+      await deps.health.ping();
+      return { status: 'ready' };
+    } catch {
+      return reply.code(503).send({ status: 'not_ready' });
+    }
+  });
+
+  // Descarga de archivos para el adaptador local (`/files/:key`).
+  app.get('/files/*', async (request, reply) => {
+    const key = (request.params as { '*': string })['*'];
+    try {
+      const data = await deps.storage.get(key);
+      return reply.type('application/octet-stream').send(data);
+    } catch {
+      return reply.code(404).send({ error: 'not_found' });
+    }
+  });
+
+  return app;
+}
