@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx src/infrastructure/persistence/seeds/run-seed.ts",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {

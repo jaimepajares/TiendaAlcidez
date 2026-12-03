@@ -1,11 +1,24 @@
-import { pgEnum } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { TIPOS_IMPUESTO } from '../../domain/value-objects/tax';
+import {
+  boolean,
+  check,
+  date,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 /**
  * Enums nativos de PostgreSQL (decisión D5 de `Docs/modelo_datos_v2.md`).
  *
  * Los valores son estables y forman parte del contrato de la base de datos.
- * Las tablas que los consumen se agregan en tareas posteriores (T2+); estos
- * tipos se declaran aquí para que Drizzle los reconozca al crear el esquema.
  */
 export const tipoPersonaEnum = pgEnum('tipo_persona', ['natural', 'juridica']);
 
@@ -37,13 +50,7 @@ export const tipoContactoEnum = pgEnum('tipo_contacto', [
 
 export const tipoCuentaBancoEnum = pgEnum('tipo_cuenta_banco', ['ahorro', 'corriente']);
 
-export const tipoImpuestoEnum = pgEnum('tipo_impuesto', [
-  'iva',
-  'retencion_renta',
-  'retencion_iva',
-  'percepcion',
-  'otro',
-]);
+export const tipoImpuestoEnum = pgEnum('tipo_impuesto', TIPOS_IMPUESTO);
 
 export const tipoPagoEnum = pgEnum('tipo_pago', ['contado', 'credito']);
 
@@ -65,3 +72,155 @@ export const estadoTransmisionDteEnum = pgEnum('estado_transmision_dte', [
   'rechazado',
   'contingencia',
 ]);
+
+// ---------------------------------------------------------------------------
+// Fase 1 — Catálogos (T2 de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+/** País. PK natural ISO-2. Seed: `SV`. */
+export const pais = pgTable('pais', {
+  codigo: varchar('codigo', { length: 2 }).primaryKey(),
+  nombre: varchar('nombre', { length: 100 }).notNull(),
+});
+
+/** Departamento. Único por `(pais_codigo, codigo)`. */
+export const departamento = pgTable(
+  'departamento',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    paisCodigo: varchar('pais_codigo', { length: 2 })
+      .notNull()
+      .references(() => pais.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    codigo: varchar('codigo', { length: 10 }).notNull(),
+    nombre: varchar('nombre', { length: 100 }).notNull(),
+  },
+  (t) => [unique('departamento_pais_codigo_uq').on(t.paisCodigo, t.codigo)],
+);
+
+/** Municipio. Único por `(departamento_id, codigo)`. */
+export const municipio = pgTable(
+  'municipio',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    departamentoId: uuid('departamento_id')
+      .notNull()
+      .references(() => departamento.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    codigo: varchar('codigo', { length: 10 }).notNull(),
+    nombre: varchar('nombre', { length: 150 }).notNull(),
+  },
+  (t) => [unique('municipio_departamento_codigo_uq').on(t.departamentoId, t.codigo)],
+);
+
+/** Moneda. PK natural ISO-3. Seed: `USD`. */
+export const moneda = pgTable('moneda', {
+  codigo: varchar('codigo', { length: 3 }).primaryKey(),
+  nombre: varchar('nombre', { length: 50 }).notNull(),
+  simbolo: varchar('simbolo', { length: 10 }).notNull(),
+  decimales: integer('decimales').notNull(),
+});
+
+/** Banco (catálogo editable por administración). */
+export const banco = pgTable(
+  'banco',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nombre: varchar('nombre', { length: 150 }).notNull(),
+    codigo: varchar('codigo', { length: 20 }),
+    activo: boolean('activo').notNull().default(true),
+  },
+  (t) => [
+    unique('banco_nombre_uq').on(t.nombre),
+    uniqueIndex('banco_codigo_uq')
+      .on(t.codigo)
+      .where(sql`${t.codigo} is not null`),
+  ],
+);
+
+/** Zona o ruta de entrega. */
+export const zona = pgTable(
+  'zona',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nombre: varchar('nombre', { length: 100 }).notNull(),
+    descripcion: text('descripcion'),
+    activo: boolean('activo').notNull().default(true),
+  },
+  (t) => [unique('zona_nombre_uq').on(t.nombre)],
+);
+
+/** Lista de precios. Solo una puede ser default (índice único parcial). */
+export const listaPrecio = pgTable(
+  'lista_precio',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nombre: varchar('nombre', { length: 100 }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 })
+      .notNull()
+      .references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    esDefault: boolean('es_default').notNull().default(false),
+    activo: boolean('activo').notNull().default(true),
+  },
+  (t) => [
+    unique('lista_precio_nombre_uq').on(t.nombre),
+    uniqueIndex('lista_precio_es_default_uq')
+      .on(t.esDefault)
+      .where(sql`${t.esDefault} = true`),
+  ],
+);
+
+/** Categoría de cliente; determina la lista de precios por defecto. */
+export const categoriaCliente = pgTable(
+  'categoria_cliente',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nombre: varchar('nombre', { length: 100 }).notNull(),
+    listaPrecioId: uuid('lista_precio_id')
+      .notNull()
+      .references(() => listaPrecio.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    descuentoMaxPct: numeric('descuento_max_pct', { precision: 5, scale: 2 })
+      .notNull()
+      .default('0'),
+    activo: boolean('activo').notNull().default(true),
+  },
+  (t) => [
+    unique('categoria_cliente_nombre_uq').on(t.nombre),
+    check(
+      'categoria_cliente_descuento_pct_chk',
+      sql`${t.descuentoMaxPct} >= 0 and ${t.descuentoMaxPct} <= 100`,
+    ),
+  ],
+);
+
+/** Categoría de proveedor (materia prima, insumos, servicios, activos). */
+export const categoriaProveedor = pgTable(
+  'categoria_proveedor',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nombre: varchar('nombre', { length: 100 }).notNull(),
+    activo: boolean('activo').notNull().default(true),
+  },
+  (t) => [unique('categoria_proveedor_nombre_uq').on(t.nombre)],
+);
+
+/** Impuesto (IVA, retenciones, percepciones). `tasa` es fracción (0.13 = 13%). */
+export const impuesto = pgTable(
+  'impuesto',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    codigo: varchar('codigo', { length: 20 }).notNull(),
+    nombre: varchar('nombre', { length: 100 }).notNull(),
+    tipo: tipoImpuestoEnum('tipo').notNull(),
+    tasa: numeric('tasa', { precision: 7, scale: 5 }).notNull(),
+    incluidoEnPrecio: boolean('incluido_en_precio').notNull().default(false),
+    vigenteDesde: date('vigente_desde', { mode: 'string' }).notNull(),
+    vigenteHasta: date('vigente_hasta', { mode: 'string' }),
+  },
+  (t) => [
+    unique('impuesto_codigo_uq').on(t.codigo),
+    check('impuesto_tasa_chk', sql`${t.tasa} >= 0`),
+    check(
+      'impuesto_vigencia_chk',
+      sql`${t.vigenteHasta} is null or ${t.vigenteHasta} >= ${t.vigenteDesde}`,
+    ),
+  ],
+);
