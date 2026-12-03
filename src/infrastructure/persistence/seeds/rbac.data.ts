@@ -1,0 +1,75 @@
+/**
+ * Datos semilla de RBAC (T3 de `Docs/plan_implementacion.md`).
+ *
+ * Los roles y permisos se siembran por seed; no hay UI de administración en
+ * Fase 1 (supuesto A4 de `Docs/modelo_datos_v2.md`). Es data pura: no importa
+ * Drizzle ni toca la base de datos, y se puede probar sin PostgreSQL.
+ *
+ * Los permisos sembrados son los relevantes de la especificación. Los roles
+ * reflejan los perfiles nombrados en `Docs/especificaci_n_t_cnica_de_m_dulos_erp.md`
+ * (Administrador, Gerencia Financiera, Gerente de Créditos, Tesorería) más los
+ * perfiles operativos de ventas y compras de la Fase 1.
+ */
+
+export interface PermisoSeed {
+  codigo: string;
+  descripcion: string;
+}
+
+export interface RolSeed {
+  nombre: string;
+  descripcion: string;
+  /** Códigos de permiso que se asignan al rol. */
+  permisos: readonly string[];
+}
+
+export const permisos: readonly PermisoSeed[] = [
+  { codigo: 'cliente.crear', descripcion: 'Crear clientes' },
+  {
+    codigo: 'cliente.credito.aprobar',
+    descripcion: 'Aprobar cambios de límite o plazo de crédito',
+  },
+  { codigo: 'proveedor.crear', descripcion: 'Crear proveedores' },
+  {
+    codigo: 'proveedor.cuenta.aprobar',
+    descripcion: 'Homologar cuentas bancarias de proveedores',
+  },
+];
+
+export const roles: readonly RolSeed[] = [
+  {
+    nombre: 'Administrador',
+    descripcion: 'Acceso completo a los módulos de Fase 1',
+    permisos: [
+      'cliente.crear',
+      'cliente.credito.aprobar',
+      'proveedor.crear',
+      'proveedor.cuenta.aprobar',
+    ],
+  },
+  {
+    nombre: 'Gerencia Financiera',
+    descripcion: 'Aprueba cambios de crédito de clientes (RN-CLI-02)',
+    permisos: ['cliente.credito.aprobar'],
+  },
+  {
+    nombre: 'Gerente de Créditos',
+    descripcion: 'Aprueba excepciones de crédito (RN-VEN-01)',
+    permisos: ['cliente.credito.aprobar'],
+  },
+  {
+    nombre: 'Tesorería',
+    descripcion: 'Homologa cuentas bancarias de proveedores',
+    permisos: ['proveedor.cuenta.aprobar'],
+  },
+  {
+    nombre: 'Ventas',
+    descripcion: 'Gestiona clientes',
+    permisos: ['cliente.crear'],
+  },
+  {
+    nombre: 'Compras',
+    descripcion: 'Gestiona proveedores',
+    permisos: ['proveedor.crear'],
+  },
+];

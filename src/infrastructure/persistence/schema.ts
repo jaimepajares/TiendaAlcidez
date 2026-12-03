@@ -8,6 +8,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   unique,
   uniqueIndex,
@@ -223,4 +224,73 @@ export const impuesto = pgTable(
       sql`${t.vigenteHasta} is null or ${t.vigenteHasta} >= ${t.vigenteDesde}`,
     ),
   ],
+);
+
+// ---------------------------------------------------------------------------
+// Fase 1 — RBAC mínimo (T3 de `Docs/plan_implementacion.md`)
+//
+// Las columnas de auditoría (`created_at`, `created_by`, `updated_at`,
+// `updated_by`) se agregan en T4 junto con `audit_log`.
+// ---------------------------------------------------------------------------
+
+/** Usuario mínimo para RBAC y auditoría; la autenticación queda fuera (D11). */
+export const usuario = pgTable(
+  'usuario',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: varchar('email', { length: 320 }).notNull(),
+    nombre: varchar('nombre', { length: 150 }).notNull(),
+    activo: boolean('activo').notNull().default(true),
+  },
+  (t) => [unique('usuario_email_uq').on(t.email)],
+);
+
+/** Rol de negocio (administrador, ventas, compras, finanzas...). */
+export const rol = pgTable(
+  'rol',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nombre: varchar('nombre', { length: 100 }).notNull(),
+    descripcion: text('descripcion'),
+  },
+  (t) => [unique('rol_nombre_uq').on(t.nombre)],
+);
+
+/** Permiso atómico con formato `dominio.accion` (por ejemplo `cliente.crear`). */
+export const permiso = pgTable(
+  'permiso',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    codigo: varchar('codigo', { length: 100 }).notNull(),
+    descripcion: text('descripcion'),
+  },
+  (t) => [unique('permiso_codigo_uq').on(t.codigo)],
+);
+
+/** Asignación usuario ↔ rol (PK compuesta). */
+export const usuarioRol = pgTable(
+  'usuario_rol',
+  {
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuario.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    rolId: uuid('rol_id')
+      .notNull()
+      .references(() => rol.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.usuarioId, t.rolId] })],
+);
+
+/** Asignación rol ↔ permiso (PK compuesta). */
+export const rolPermiso = pgTable(
+  'rol_permiso',
+  {
+    rolId: uuid('rol_id')
+      .notNull()
+      .references(() => rol.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    permisoId: uuid('permiso_id')
+      .notNull()
+      .references(() => permiso.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.rolId, t.permisoId] })],
 );
