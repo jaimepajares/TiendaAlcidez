@@ -1,0 +1,27 @@
+# Dependencias
+node_modules/
+
+# Artefactos de build y cobertura
+dist/
+coverage/
+
+# Variables de entorno locales (nunca versionar secretos)
+.env
+.env.*
+!.env.example
+
+# Datos locales / volúmenes
+.local/
+data/
+uploads/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Herramientas de agentes (generadas, con rutas absolutas de la máquina)
+.atl/
+
+# Basura del sistema operativo
+.DS_Store
+Thumbs.db
