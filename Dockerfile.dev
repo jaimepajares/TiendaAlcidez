@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1
+# Imagen de desarrollo: hot reload vía `npm run dev` (tsx watch).
+FROM node:22-alpine AS development
+WORKDIR /app
+ENV NODE_ENV=development
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+
+EXPOSE 8080
+CMD ["npm", "run", "dev"]
