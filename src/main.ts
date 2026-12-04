@@ -1,7 +1,16 @@
 import type { DatabaseHealthPort } from './application/ports/DatabaseHealthPort';
+import { PermissionGuard } from './application/services/PermissionGuard';
+import { ActualizarCliente } from './application/use-cases/cliente/ActualizarCliente';
+import { CambiarEstadoCliente } from './application/use-cases/cliente/CambiarEstadoCliente';
+import { CrearCliente } from './application/use-cases/cliente/CrearCliente';
+import { ListarClientes } from './application/use-cases/cliente/ListarClientes';
+import { ObtenerCliente } from './application/use-cases/cliente/ObtenerCliente';
 import { loadConfig } from './infrastructure/config/env';
 import { loadEnv } from './infrastructure/config/load-env';
 import { createDatabase } from './infrastructure/persistence/client';
+import { DrizzleAuditRepository } from './infrastructure/persistence/repositories/DrizzleAuditRepository';
+import { DrizzleClienteRepository } from './infrastructure/persistence/repositories/DrizzleClienteRepository';
+import { DrizzlePermissionRepository } from './infrastructure/persistence/repositories/DrizzlePermissionRepository';
 import { createFileStorage } from './infrastructure/storage/storage.factory';
 import { buildServer } from './interfaces/http/server';
 
@@ -14,7 +23,7 @@ loadEnv();
  */
 async function main(): Promise<void> {
   const config = loadConfig();
-  const { sql } = createDatabase(config);
+  const { sql, db } = createDatabase(config);
   const storage = createFileStorage(config);
 
   const health: DatabaseHealthPort = {
@@ -23,7 +32,19 @@ async function main(): Promise<void> {
     },
   };
 
-  const app = buildServer({ config, health, storage });
+  const clienteRepository = new DrizzleClienteRepository(db);
+  const auditRepository = new DrizzleAuditRepository(db);
+  const permissionGuard = new PermissionGuard(new DrizzlePermissionRepository(db));
+
+  const clientes = {
+    crear: new CrearCliente(clienteRepository, auditRepository, permissionGuard),
+    actualizar: new ActualizarCliente(clienteRepository, auditRepository, permissionGuard),
+    cambiarEstado: new CambiarEstadoCliente(clienteRepository, auditRepository, permissionGuard),
+    obtener: new ObtenerCliente(clienteRepository),
+    listar: new ListarClientes(clienteRepository),
+  };
+
+  const app = buildServer({ config, health, storage, clientes });
 
   let shuttingDown = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {

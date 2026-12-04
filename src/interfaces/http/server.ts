@@ -2,11 +2,13 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { DatabaseHealthPort } from '../../application/ports/DatabaseHealthPort';
 import type { FileStoragePort } from '../../application/ports/FileStoragePort';
 import type { AppConfig } from '../../infrastructure/config/env';
+import { registerClienteRoutes, type ClienteUseCases } from './routes/clientes';
 
 export interface ServerDependencies {
   config: AppConfig;
   health: DatabaseHealthPort;
   storage: FileStoragePort;
+  clientes?: ClienteUseCases;
 }
 
 /**
@@ -39,6 +41,10 @@ export function buildServer(deps: ServerDependencies): FastifyInstance {
       return reply.code(404).send({ error: 'not_found' });
     }
   });
+
+  if (deps.clientes) {
+    registerClienteRoutes(app, deps.clientes);
+  }
 
   return app;
 }
