@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { ESTADOS_CLIENTE, TIPOS_PERSONA } from '../../domain/value-objects/cliente';
 import { TIPOS_IMPUESTO } from '../../domain/value-objects/tax';
 import {
   boolean,
@@ -24,14 +25,9 @@ import {
  *
  * Los valores son estables y forman parte del contrato de la base de datos.
  */
-export const tipoPersonaEnum = pgEnum('tipo_persona', ['natural', 'juridica']);
+export const tipoPersonaEnum = pgEnum('tipo_persona', TIPOS_PERSONA);
 
-export const estadoClienteEnum = pgEnum('estado_cliente', [
-  'activo',
-  'suspendido',
-  'bloqueado_mora',
-  'bloqueado_exceso_credito',
-]);
+export const estadoClienteEnum = pgEnum('estado_cliente', ESTADOS_CLIENTE);
 
 export const estadoProveedorEnum = pgEnum('estado_proveedor', ['activo', 'inactivo', 'bloqueado']);
 
@@ -356,5 +352,75 @@ export const auditLog = pgTable(
   (t) => [
     index('audit_log_entidad_idx').on(t.entidad, t.entidadId),
     index('audit_log_created_at_idx').on(t.createdAt),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Fase 1 — Clientes (T5 de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+/**
+ * Cliente (maestro de Fase 1).
+ *
+ * Aplica D2 (identificadores fiscales separados con únicos parciales), D3
+ * (checks de persona natural/jurídica) y D6 (auditoría transversal). Las
+ * condiciones comerciales referencian catálogos ya existentes.
+ */
+export const cliente = pgTable(
+  'cliente',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tipoPersona: tipoPersonaEnum('tipo_persona').notNull(),
+    razonSocial: varchar('razon_social', { length: 200 }),
+    nombres: varchar('nombres', { length: 150 }),
+    apellidos: varchar('apellidos', { length: 150 }),
+    nombreComercial: varchar('nombre_comercial', { length: 200 }),
+    nit: varchar('nit', { length: 20 }),
+    nrc: varchar('nrc', { length: 20 }),
+    dui: varchar('dui', { length: 20 }),
+    pasaporte: varchar('pasaporte', { length: 20 }),
+    esContribuyenteIva: boolean('es_contribuyente_iva').notNull().default(false),
+    esAgenteRetencion: boolean('es_agente_retencion').notNull().default(false),
+    esAgentePercepcion: boolean('es_agente_percepcion').notNull().default(false),
+    categoriaClienteId: uuid('categoria_cliente_id').references(() => categoriaCliente.id, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
+    zonaId: uuid('zona_id').references(() => zona.id, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
+    listaPrecioId: uuid('lista_precio_id').references(() => listaPrecio.id, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
+    limiteCredito: numeric('limite_credito', { precision: 14, scale: 2 })
+      .notNull()
+      .default('0'),
+    diasPlazo: integer('dias_plazo').notNull().default(0),
+    estado: estadoClienteEnum('estado').notNull().default('activo'),
+    activo: boolean('activo').notNull().default(true),
+    ...auditColumns(),
+  },
+  (t) => [
+    uniqueIndex('cliente_nit_uq')
+      .on(t.nit)
+      .where(sql`${t.nit} is not null`),
+    uniqueIndex('cliente_nrc_uq')
+      .on(t.nrc)
+      .where(sql`${t.nrc} is not null`),
+    uniqueIndex('cliente_dui_uq')
+      .on(t.dui)
+      .where(sql`${t.dui} is not null`),
+    uniqueIndex('cliente_pasaporte_uq')
+      .on(t.pasaporte)
+      .where(sql`${t.pasaporte} is not null`),
+    check(
+      'cliente_persona_chk',
+      sql`(${t.tipoPersona} = 'juridica' and ${t.razonSocial} is not null and btrim(${t.razonSocial}) <> '')
+        or (${t.tipoPersona} = 'natural' and ${t.nombres} is not null and btrim(${t.nombres}) <> '' and ${t.apellidos} is not null and btrim(${t.apellidos}) <> '')`,
+    ),
+    check('cliente_limite_credito_chk', sql`${t.limiteCredito} >= 0`),
+    check('cliente_dias_plazo_chk', sql`${t.diasPlazo} >= 0`),
   ],
 );

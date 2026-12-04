@@ -22,6 +22,13 @@
       "when": 1796262548795,
       "tag": "0002_ambiguous_sumo",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796347101444,
+      "tag": "0003_smart_zuras",
+      "breakpoints": true
     }
   ]
 }
