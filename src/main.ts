@@ -5,12 +5,19 @@ import { CambiarEstadoCliente } from './application/use-cases/cliente/CambiarEst
 import { CrearCliente } from './application/use-cases/cliente/CrearCliente';
 import { ListarClientes } from './application/use-cases/cliente/ListarClientes';
 import { ObtenerCliente } from './application/use-cases/cliente/ObtenerCliente';
+import { ActualizarProveedor } from './application/use-cases/proveedor/ActualizarProveedor';
+import { CrearProveedor } from './application/use-cases/proveedor/CrearProveedor';
+import { HomologarCuentaProveedor } from './application/use-cases/proveedor/HomologarCuentaProveedor';
+import { ListarProveedores } from './application/use-cases/proveedor/ListarProveedores';
+import { ObtenerProveedor } from './application/use-cases/proveedor/ObtenerProveedor';
 import { loadConfig } from './infrastructure/config/env';
 import { loadEnv } from './infrastructure/config/load-env';
+import { createCrypto } from './infrastructure/crypto/crypto.factory';
 import { createDatabase } from './infrastructure/persistence/client';
 import { DrizzleAuditRepository } from './infrastructure/persistence/repositories/DrizzleAuditRepository';
 import { DrizzleClienteRepository } from './infrastructure/persistence/repositories/DrizzleClienteRepository';
 import { DrizzlePermissionRepository } from './infrastructure/persistence/repositories/DrizzlePermissionRepository';
+import { DrizzleProveedorRepository } from './infrastructure/persistence/repositories/DrizzleProveedorRepository';
 import { createFileStorage } from './infrastructure/storage/storage.factory';
 import { buildServer } from './interfaces/http/server';
 
@@ -33,6 +40,7 @@ async function main(): Promise<void> {
   };
 
   const clienteRepository = new DrizzleClienteRepository(db);
+  const proveedorRepository = new DrizzleProveedorRepository(db, createCrypto(config));
   const auditRepository = new DrizzleAuditRepository(db);
   const permissionGuard = new PermissionGuard(new DrizzlePermissionRepository(db));
 
@@ -44,7 +52,19 @@ async function main(): Promise<void> {
     listar: new ListarClientes(clienteRepository),
   };
 
-  const app = buildServer({ config, health, storage, clientes });
+  const proveedores = {
+    crear: new CrearProveedor(proveedorRepository, auditRepository, permissionGuard),
+    actualizar: new ActualizarProveedor(proveedorRepository, auditRepository, permissionGuard),
+    homologarCuenta: new HomologarCuentaProveedor(
+      proveedorRepository,
+      auditRepository,
+      permissionGuard,
+    ),
+    obtener: new ObtenerProveedor(proveedorRepository),
+    listar: new ListarProveedores(proveedorRepository),
+  };
+
+  const app = buildServer({ config, health, storage, clientes, proveedores });
 
   let shuttingDown = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {

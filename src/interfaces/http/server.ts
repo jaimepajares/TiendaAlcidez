@@ -3,12 +3,14 @@ import type { DatabaseHealthPort } from '../../application/ports/DatabaseHealthP
 import type { FileStoragePort } from '../../application/ports/FileStoragePort';
 import type { AppConfig } from '../../infrastructure/config/env';
 import { registerClienteRoutes, type ClienteUseCases } from './routes/clientes';
+import { registerProveedorRoutes, type ProveedorUseCases } from './routes/proveedores';
 
 export interface ServerDependencies {
   config: AppConfig;
   health: DatabaseHealthPort;
   storage: FileStoragePort;
   clientes?: ClienteUseCases;
+  proveedores?: ProveedorUseCases;
 }
 
 /**
@@ -44,6 +46,10 @@ export function buildServer(deps: ServerDependencies): FastifyInstance {
 
   if (deps.clientes) {
     registerClienteRoutes(app, deps.clientes);
+  }
+
+  if (deps.proveedores) {
+    registerProveedorRoutes(app, deps.proveedores);
   }
 
   return app;
