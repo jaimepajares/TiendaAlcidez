@@ -1,5 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { ESTADOS_CLIENTE, TIPOS_PERSONA } from '../../domain/value-objects/cliente';
+import {
+  ESTADOS_PROVEEDOR,
+  TIPOS_CONTACTO,
+  TIPOS_CUENTA_BANCO,
+  TIPOS_DIRECCION,
+  TIPOS_PAGO,
+} from '../../domain/value-objects/proveedor';
 import { TIPOS_IMPUESTO } from '../../domain/value-objects/tax';
 import {
   boolean,
@@ -29,30 +36,17 @@ export const tipoPersonaEnum = pgEnum('tipo_persona', TIPOS_PERSONA);
 
 export const estadoClienteEnum = pgEnum('estado_cliente', ESTADOS_CLIENTE);
 
-export const estadoProveedorEnum = pgEnum('estado_proveedor', ['activo', 'inactivo', 'bloqueado']);
+export const estadoProveedorEnum = pgEnum('estado_proveedor', ESTADOS_PROVEEDOR);
 
-export const tipoDireccionEnum = pgEnum('tipo_direccion', [
-  'fiscal',
-  'envio',
-  'sucursal',
-  'recoleccion',
-]);
+export const tipoDireccionEnum = pgEnum('tipo_direccion', TIPOS_DIRECCION);
 
-export const tipoContactoEnum = pgEnum('tipo_contacto', [
-  'compras',
-  'pagos',
-  'logistica',
-  'ventas',
-  'facturacion',
-  'soporte',
-  'general',
-]);
+export const tipoContactoEnum = pgEnum('tipo_contacto', TIPOS_CONTACTO);
 
-export const tipoCuentaBancoEnum = pgEnum('tipo_cuenta_banco', ['ahorro', 'corriente']);
+export const tipoCuentaBancoEnum = pgEnum('tipo_cuenta_banco', TIPOS_CUENTA_BANCO);
 
 export const tipoImpuestoEnum = pgEnum('tipo_impuesto', TIPOS_IMPUESTO);
 
-export const tipoPagoEnum = pgEnum('tipo_pago', ['contado', 'credito']);
+export const tipoPagoEnum = pgEnum('tipo_pago', TIPOS_PAGO);
 
 export const estadoDocumentoEnum = pgEnum('estado_documento', [
   'borrador',
@@ -422,5 +416,151 @@ export const cliente = pgTable(
     ),
     check('cliente_limite_credito_chk', sql`${t.limiteCredito} >= 0`),
     check('cliente_dias_plazo_chk', sql`${t.diasPlazo} >= 0`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Fase 1 — Proveedores (T7 de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+/**
+ * Proveedor (maestro de Fase 1).
+ *
+ * Reutiliza D2 (identificadores fiscales separados con únicos parciales), D3
+ * (checks de persona natural/jurídica) y D6 (auditoría transversal). La
+ * moneda base y la categoría referencian catálogos ya existentes.
+ */
+export const proveedor = pgTable(
+  'proveedor',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tipoPersona: tipoPersonaEnum('tipo_persona').notNull(),
+    razonSocial: varchar('razon_social', { length: 200 }),
+    nombres: varchar('nombres', { length: 150 }),
+    apellidos: varchar('apellidos', { length: 150 }),
+    nit: varchar('nit', { length: 20 }),
+    nrc: varchar('nrc', { length: 20 }),
+    esAgenteRetencion: boolean('es_agente_retencion').notNull().default(false),
+    esAgentePercepcion: boolean('es_agente_percepcion').notNull().default(false),
+    categoriaProveedorId: uuid('categoria_proveedor_id').references(() => categoriaProveedor.id, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
+    tipoPagoPreferido: tipoPagoEnum('tipo_pago_preferido').notNull().default('contado'),
+    diasPlazo: integer('dias_plazo').notNull().default(0),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 })
+      .notNull()
+      .references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    estado: estadoProveedorEnum('estado').notNull().default('activo'),
+    activo: boolean('activo').notNull().default(true),
+    ...auditColumns(),
+  },
+  (t) => [
+    uniqueIndex('proveedor_nit_uq')
+      .on(t.nit)
+      .where(sql`${t.nit} is not null`),
+    uniqueIndex('proveedor_nrc_uq')
+      .on(t.nrc)
+      .where(sql`${t.nrc} is not null`),
+    check(
+      'proveedor_persona_chk',
+      sql`(${t.tipoPersona} = 'juridica' and ${t.razonSocial} is not null and btrim(${t.razonSocial}) <> '')
+        or (${t.tipoPersona} = 'natural' and ${t.nombres} is not null and btrim(${t.nombres}) <> '' and ${t.apellidos} is not null and btrim(${t.apellidos}) <> '')`,
+    ),
+    check('proveedor_dias_plazo_chk', sql`${t.diasPlazo} >= 0`),
+  ],
+);
+
+/** Contacto directo del proveedor (compras, pagos, facturación...). */
+export const proveedorContacto = pgTable(
+  'proveedor_contacto',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    proveedorId: uuid('proveedor_id')
+      .notNull()
+      .references(() => proveedor.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    tipoContacto: tipoContactoEnum('tipo_contacto').notNull(),
+    nombre: varchar('nombre', { length: 150 }).notNull(),
+    cargo: varchar('cargo', { length: 100 }),
+    telefono: varchar('telefono', { length: 30 }),
+    email: varchar('email', { length: 320 }),
+    esPrincipal: boolean('es_principal').notNull().default(false),
+    ...auditColumns(),
+  },
+  (t) => [
+    index('proveedor_contacto_proveedor_idx').on(t.proveedorId),
+    uniqueIndex('proveedor_contacto_principal_uq')
+      .on(t.proveedorId)
+      .where(sql`${t.esPrincipal} = true`),
+    check('proveedor_contacto_nombre_chk', sql`btrim(${t.nombre}) <> ''`),
+  ],
+);
+
+/** Dirección fiscal, de envío, sucursal o recolección del proveedor. */
+export const proveedorDireccion = pgTable(
+  'proveedor_direccion',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    proveedorId: uuid('proveedor_id')
+      .notNull()
+      .references(() => proveedor.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    tipoDireccion: tipoDireccionEnum('tipo_direccion').notNull(),
+    linea1: varchar('linea1', { length: 200 }).notNull(),
+    linea2: varchar('linea2', { length: 200 }),
+    municipioId: uuid('municipio_id').references(() => municipio.id, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
+    codigoPostal: varchar('codigo_postal', { length: 20 }),
+    referencia: text('referencia'),
+    esPrincipal: boolean('es_principal').notNull().default(false),
+    ...auditColumns(),
+  },
+  (t) => [
+    index('proveedor_direccion_proveedor_idx').on(t.proveedorId),
+    uniqueIndex('proveedor_direccion_principal_uq')
+      .on(t.proveedorId)
+      .where(sql`${t.esPrincipal} = true`),
+    check('proveedor_direccion_linea1_chk', sql`btrim(${t.linea1}) <> ''`),
+  ],
+);
+
+/**
+ * Cuenta bancaria del proveedor.
+ *
+ * `numero_cuenta` se cifra en reposo en T8; la columna tiene longitud holgada
+ * para el texto cifrado. La unicidad por `(proveedor_id, numero_cuenta,
+ * banco_id)` se mantiene sobre el valor almacenado. `homologada` solo pasa a
+ * `true` mediante `proveedor.cuenta.aprobar` (RN-PROV-02).
+ */
+export const proveedorCuentaBanco = pgTable(
+  'proveedor_cuenta_banco',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    proveedorId: uuid('proveedor_id')
+      .notNull()
+      .references(() => proveedor.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    bancoId: uuid('banco_id')
+      .notNull()
+      .references(() => banco.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    tipoCuenta: tipoCuentaBancoEnum('tipo_cuenta').notNull(),
+    numeroCuenta: varchar('numero_cuenta', { length: 255 }).notNull(),
+    titular: varchar('titular', { length: 200 }).notNull(),
+    swiftIban: varchar('swift_iban', { length: 34 }),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 })
+      .notNull()
+      .references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    homologada: boolean('homologada').notNull().default(false),
+    esPrincipal: boolean('es_principal').notNull().default(false),
+    ...auditColumns(),
+  },
+  (t) => [
+    index('proveedor_cuenta_banco_proveedor_idx').on(t.proveedorId),
+    unique('proveedor_cuenta_banco_uq').on(t.proveedorId, t.numeroCuenta, t.bancoId),
+    uniqueIndex('proveedor_cuenta_banco_principal_uq')
+      .on(t.proveedorId)
+      .where(sql`${t.esPrincipal} = true`),
+    check('proveedor_cuenta_banco_numero_chk', sql`btrim(${t.numeroCuenta}) <> ''`),
+    check('proveedor_cuenta_banco_titular_chk', sql`btrim(${t.titular}) <> ''`),
   ],
 );
