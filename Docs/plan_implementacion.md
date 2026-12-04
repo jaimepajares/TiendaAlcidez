@@ -2,7 +2,7 @@
 
 > **Base:** `Docs/modelo_datos_v2.md` y la arquitectura hexagonal de `Docs/arquitectura_local_a_google_cloud.md`.
 > **Estrategia:** entregas verticales por fase, cada una con código + tests + migración en commits atómicos (español, Conventional Commits).
-> **Estado:** Fase 1 lista para ejecutar; Fases 2-4 definidas a alto nivel.
+> **Estado:** Fase 1 completa (T1-T9); Fases 2-4 con desglose detallado de Fase 2.
 
 ---
 
@@ -39,13 +39,27 @@ Compras, Ventas, DTE, CxC, CxP, inventario, autenticación completa (login/SSO),
 
 ## Fase 2 — Compras
 
-1. Requisiciones con aprobación departamental.
-2. Órdenes de compra con líneas e impuestos.
-3. Recepciones totales/parciales.
-4. Facturas de proveedor con `numero_factura_proveedor` único y moneda/TC.
-5. 3-way matching con tolerancia configurable (`parametro_sistema`).
-6. Generación de CxP al registrar factura a crédito.
-7. Inmutabilidad de OC con recepciones/facturas vinculadas.
+Objetivo: requisiciones, órdenes de compra, recepciones y facturas de proveedor con 3-way matching y generación de CxP.
+
+### Tareas
+
+| ID | Tarea | Entregables | Aceptación |
+| :--- | :--- | :--- | :--- |
+| **T10** | Ítem maestro + parámetros | Tablas `item` y `parametro_sistema`; migración; seed `tolerancia_matching_pct` (2%); puerto + repositorio Drizzle + integración | `db:migrate`/`db:seed` aplican; lectura de ítems y parámetro contra PostgreSQL real |
+| **T11** | Requisición (dominio + persistencia) | Entidad `CompraRequisicion` + detalles; estados `borrador`→`pendiente_aprobacion`→`aprobado`/`anulado`; migración | Integración contra PostgreSQL real |
+| **T12** | Requisición (casos de uso + HTTP) | Crear/editar/aprobar/anular con `compra.requisicion.crear`/`compra.requisicion.aprobar`; rutas Fastify + Zod | Tests HTTP/RBAC |
+| **T13** | Orden de compra (dominio + persistencia) | Entidad `CompraOrden` + líneas (ítem, cantidad, precio unitario, impuesto, descuento, subtotal); totales con `Money`; migración | Integración contra PostgreSQL real |
+| **T14** | Orden de compra (casos de uso + HTTP) | Crear/aprobar/anular; RN-PROV-01 (proveedor inactivo/bloqueado no se autoriza); inmutabilidad con recepciones/facturas; rutas | Tests HTTP/RBAC + regla RN-PROV-01 |
+| **T15** | Recepción de mercadería | Entidad `CompraRecepcion` + detalles ligados a líneas de OC; recepción total/parcial; actualiza estado de OC; transaccional | Integración; no excede cantidad ordenada |
+| **T16** | Factura de proveedor + 3-way matching + CxP | `compra_factura`/`_detalle` + puente `compra_factura_orden`; `numero_factura_proveedor` único por proveedor; RN-COM-01 tolerancia; RN-COM-02 genera `cxp_documento` a crédito | Integración: discrepancia dentro/fuera de tolerancia; CxP con vencimiento correcto |
+| **T17** | Cierre Fase 2 | Seeds de permisos `compra.*`; docs/README; verificación `docker compose` end-to-end | Flujo requisición→OC→recepción→factura→CxP sano |
+
+### Reglas a cubrir en Fase 2
+
+- **RN-PROV-01:** no se autoriza OC de proveedor `inactivo` o `bloqueado`.
+- **RN-COM-01:** factura fuera de tolerancia (>2% configurable) → estado `revision_discrepancia`.
+- **RN-COM-02:** factura a crédito genera CxP con vencimiento = emisión + días de plazo del proveedor.
+- Inmutabilidad de OC con recepciones o facturas vinculadas.
 
 **Gate de salida:** 3-way matching probado con discrepancias dentro/fuera de tolerancia; CxP con vencimiento correcto.
 
