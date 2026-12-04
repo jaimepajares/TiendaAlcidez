@@ -50,5 +50,29 @@ export async function seedRbac(db: Database): Promise<void> {
       .insert(schema.rolPermiso)
       .values(asignaciones)
       .onConflictDoNothing();
+
+    await tx
+      .insert(schema.usuario)
+      .values(
+        data.usuarios.map((usuario) => ({
+          id: usuario.id,
+          email: usuario.email,
+          nombre: usuario.nombre,
+        })),
+      )
+      .onConflictDoNothing();
+
+    const usuarioRoles = data.usuarios.map((usuario) => {
+      const rolId = rolIdPorNombre.get(usuario.rol);
+      if (!rolId) {
+        throw new Error(`Usuario ${usuario.email}: rol ${usuario.rol} no existe`);
+      }
+      return { usuarioId: usuario.id, rolId };
+    });
+
+    await tx
+      .insert(schema.usuarioRol)
+      .values(usuarioRoles)
+      .onConflictDoNothing();
   });
 }

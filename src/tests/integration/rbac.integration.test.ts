@@ -65,7 +65,7 @@ describe.skipIf(!testDatabaseUrl)('RBAC contra PostgreSQL real', () => {
       permisos: 4,
       roles: 6,
       asignaciones: 9,
-      usuarios: 0,
+      usuarios: 1,
     });
   }, 60_000);
 
@@ -76,7 +76,7 @@ describe.skipIf(!testDatabaseUrl)('RBAC contra PostgreSQL real', () => {
       permisos: 4,
       roles: 6,
       asignaciones: 9,
-      usuarios: 0,
+      usuarios: 1,
     });
   }, 60_000);
 

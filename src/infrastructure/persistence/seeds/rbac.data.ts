@@ -73,3 +73,28 @@ export const roles: readonly RolSeed[] = [
     permisos: ['proveedor.crear'],
   },
 ];
+
+export interface UsuarioSeed {
+  /** UUID fijo para que el README y las pruebas manuales sean estables. */
+  id: string;
+  email: string;
+  nombre: string;
+  /** Nombre exacto del rol a asignar. */
+  rol: string;
+}
+
+/**
+ * Usuario de demostración para probar la API localmente con el encabezado
+ * `x-usuario-id` (la autenticación real queda fuera de Fase 1, D11).
+ *
+ * No tiene credenciales: es solo un ancla de RBAC para el entorno local. El
+ * job de migración de producción no ejecuta seeds, así que no llega a Cloud Run.
+ */
+export const usuarios: readonly UsuarioSeed[] = [
+  {
+    id: '00000000-0000-4000-8000-000000000001',
+    email: 'admin@tienda.local',
+    nombre: 'Administrador Demo',
+    rol: 'Administrador',
+  },
+];
