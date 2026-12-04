@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ActualizarCliente } from '../../../application/use-cases/cliente/ActualizarCliente';
 import type { CambiarEstadoCliente } from '../../../application/use-cases/cliente/CambiarEstadoCliente';
@@ -6,10 +6,8 @@ import type { CrearCliente } from '../../../application/use-cases/cliente/CrearC
 import type { ListarClientes } from '../../../application/use-cases/cliente/ListarClientes';
 import type { ObtenerCliente } from '../../../application/use-cases/cliente/ObtenerCliente';
 import type { Cliente } from '../../../domain/entities/Cliente';
-import { ForbiddenError } from '../../../domain/errors/ForbiddenError';
-import { NotFoundError } from '../../../domain/errors/NotFoundError';
-import { ValidationError } from '../../../domain/errors/ValidationError';
 import { ESTADOS_CLIENTE, TIPOS_PERSONA } from '../../../domain/value-objects/cliente';
+import { detalleValidacion, leerActor, responderError, texto } from './shared';
 
 /** Casos de uso ya resueltos por el composition root. */
 export interface ClienteUseCases {
@@ -19,8 +17,6 @@ export interface ClienteUseCases {
   obtener: ObtenerCliente;
   listar: ListarClientes;
 }
-
-const texto = (max: number) => z.string().trim().min(1).max(max);
 
 /**
  * Acepta un monto como texto o número y lo normaliza a string decimal. Se
@@ -59,70 +55,6 @@ const crearClienteSchema = z.object({
 const actualizarClienteSchema = crearClienteSchema.partial();
 const cambiarEstadoSchema = z.object({ estado: z.enum(ESTADOS_CLIENTE) });
 const idSchema = z.object({ id: z.uuid() });
-const usuarioIdSchema = z.uuid();
-
-/**
- * La autenticación completa queda fuera de Fase 1 (D11). Mientras tanto el
- * `usuario.id` llega en el encabezado `x-usuario-id`, que la capa de entrada
- * confía y usa para RBAC y auditoría.
- */
-function leerActor(request: FastifyRequest, reply: FastifyReply): string | null {
-  const crudo = request.headers['x-usuario-id'];
-  const valor = Array.isArray(crudo) ? crudo[0] : crudo;
-  const parseado = usuarioIdSchema.safeParse(valor);
-
-  if (!parseado.success) {
-    reply.code(401).send({
-      error: 'no_autenticado',
-      mensaje: 'Falta o es inválido el encabezado x-usuario-id',
-    });
-    return null;
-  }
-
-  return parseado.data;
-}
-
-function detalleValidacion(error: z.ZodError): { error: string; detalles: unknown } {
-  return {
-    error: 'validacion',
-    detalles: error.issues.map((issue) => ({
-      campo: issue.path.join('.'),
-      mensaje: issue.message,
-    })),
-  };
-}
-
-function restriccionDe(error: unknown): string | undefined {
-  const cause = (error as { cause?: { constraint_name?: string } })?.cause;
-  return cause?.constraint_name;
-}
-
-function responderError(reply: FastifyReply, error: unknown): FastifyReply {
-  if (error instanceof ForbiddenError) {
-    return reply.code(403).send({ error: 'prohibido', permiso: error.codigo });
-  }
-  if (error instanceof NotFoundError) {
-    return reply.code(404).send({ error: 'no_encontrado', mensaje: error.message });
-  }
-  if (error instanceof ValidationError) {
-    return reply.code(400).send({ error: 'validacion', mensaje: error.message });
-  }
-
-  const restriccion = restriccionDe(error);
-  if (restriccion?.endsWith('_uq')) {
-    return reply
-      .code(409)
-      .send({ error: 'conflicto', mensaje: 'Identificador fiscal duplicado' });
-  }
-  if (restriccion?.endsWith('_chk')) {
-    return reply
-      .code(400)
-      .send({ error: 'validacion', mensaje: `Restricción incumplida: ${restriccion}` });
-  }
-
-  reply.log.error(error, 'error no controlado al procesar cliente');
-  return reply.code(500).send({ error: 'error_interno' });
-}
 
 /** Proyección explícita: los value objects no se serializan directo a JSON. */
 function aRespuesta(cliente: Cliente): Record<string, unknown> {
@@ -170,7 +102,7 @@ export function registerClienteRoutes(app: FastifyInstance, casos: ClienteUseCas
       const cliente = await casos.crear.ejecutar({ usuarioId, ...body.data });
       return reply.code(201).send(aRespuesta(cliente));
     } catch (error) {
-      return responderError(reply, error);
+      return responderError(reply, error, 'cliente');
     }
   });
 
@@ -179,7 +111,7 @@ export function registerClienteRoutes(app: FastifyInstance, casos: ClienteUseCas
       const clientes = await casos.listar.ejecutar();
       return reply.send(clientes.map(aRespuesta));
     } catch (error) {
-      return responderError(reply, error);
+      return responderError(reply, error, 'cliente');
     }
   });
 
@@ -193,7 +125,7 @@ export function registerClienteRoutes(app: FastifyInstance, casos: ClienteUseCas
       const cliente = await casos.obtener.ejecutar(params.data.id);
       return reply.send(aRespuesta(cliente));
     } catch (error) {
-      return responderError(reply, error);
+      return responderError(reply, error, 'cliente');
     }
   });
 
@@ -219,7 +151,7 @@ export function registerClienteRoutes(app: FastifyInstance, casos: ClienteUseCas
       });
       return reply.send(aRespuesta(cliente));
     } catch (error) {
-      return responderError(reply, error);
+      return responderError(reply, error, 'cliente');
     }
   });
 
@@ -245,7 +177,7 @@ export function registerClienteRoutes(app: FastifyInstance, casos: ClienteUseCas
       });
       return reply.send(aRespuesta(cliente));
     } catch (error) {
-      return responderError(reply, error);
+      return responderError(reply, error, 'cliente');
     }
   });
 }
