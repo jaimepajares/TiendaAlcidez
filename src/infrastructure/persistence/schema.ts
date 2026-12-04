@@ -4,12 +4,15 @@ import {
   boolean,
   check,
   date,
+  index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
   primaryKey,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -74,6 +77,30 @@ export const estadoTransmisionDteEnum = pgEnum('estado_transmision_dte', [
   'contingencia',
 ]);
 
+/**
+ * Columnas de auditoría transversal (D6 de `Docs/modelo_datos_v2.md`, T4).
+ *
+ * `updated_at` lo mantiene la aplicación en cada escritura; la base solo
+ * garantiza el valor inicial. `created_by`/`updated_by` guardan el
+ * `usuario.id` como UUID sin FK, para que la baja de un usuario no altere
+ * registros históricos.
+ *
+ * Las columnas se aplican a las tablas mutables por usuarios (catálogos
+ * extensibles y `usuario`). Las tablas de referencia fija (país, división
+ * política, moneda) y las definiciones de RBAC sembradas por seed no las
+ * llevan en Fase 1.
+ */
+const auditColumns = () => ({
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .defaultNow(),
+  createdBy: uuid('created_by'),
+  updatedBy: uuid('updated_by'),
+});
+
 // ---------------------------------------------------------------------------
 // Fase 1 — Catálogos (T2 de `Docs/plan_implementacion.md`)
 // ---------------------------------------------------------------------------
@@ -128,6 +155,7 @@ export const banco = pgTable(
     nombre: varchar('nombre', { length: 150 }).notNull(),
     codigo: varchar('codigo', { length: 20 }),
     activo: boolean('activo').notNull().default(true),
+    ...auditColumns(),
   },
   (t) => [
     unique('banco_nombre_uq').on(t.nombre),
@@ -145,6 +173,7 @@ export const zona = pgTable(
     nombre: varchar('nombre', { length: 100 }).notNull(),
     descripcion: text('descripcion'),
     activo: boolean('activo').notNull().default(true),
+    ...auditColumns(),
   },
   (t) => [unique('zona_nombre_uq').on(t.nombre)],
 );
@@ -160,6 +189,7 @@ export const listaPrecio = pgTable(
       .references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
     esDefault: boolean('es_default').notNull().default(false),
     activo: boolean('activo').notNull().default(true),
+    ...auditColumns(),
   },
   (t) => [
     unique('lista_precio_nombre_uq').on(t.nombre),
@@ -182,6 +212,7 @@ export const categoriaCliente = pgTable(
       .notNull()
       .default('0'),
     activo: boolean('activo').notNull().default(true),
+    ...auditColumns(),
   },
   (t) => [
     unique('categoria_cliente_nombre_uq').on(t.nombre),
@@ -199,6 +230,7 @@ export const categoriaProveedor = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     nombre: varchar('nombre', { length: 100 }).notNull(),
     activo: boolean('activo').notNull().default(true),
+    ...auditColumns(),
   },
   (t) => [unique('categoria_proveedor_nombre_uq').on(t.nombre)],
 );
@@ -215,6 +247,7 @@ export const impuesto = pgTable(
     incluidoEnPrecio: boolean('incluido_en_precio').notNull().default(false),
     vigenteDesde: date('vigente_desde', { mode: 'string' }).notNull(),
     vigenteHasta: date('vigente_hasta', { mode: 'string' }),
+    ...auditColumns(),
   },
   (t) => [
     unique('impuesto_codigo_uq').on(t.codigo),
@@ -228,9 +261,6 @@ export const impuesto = pgTable(
 
 // ---------------------------------------------------------------------------
 // Fase 1 — RBAC mínimo (T3 de `Docs/plan_implementacion.md`)
-//
-// Las columnas de auditoría (`created_at`, `created_by`, `updated_at`,
-// `updated_by`) se agregan en T4 junto con `audit_log`.
 // ---------------------------------------------------------------------------
 
 /** Usuario mínimo para RBAC y auditoría; la autenticación queda fuera (D11). */
@@ -241,6 +271,7 @@ export const usuario = pgTable(
     email: varchar('email', { length: 320 }).notNull(),
     nombre: varchar('nombre', { length: 150 }).notNull(),
     activo: boolean('activo').notNull().default(true),
+    ...auditColumns(),
   },
   (t) => [unique('usuario_email_uq').on(t.email)],
 );
@@ -293,4 +324,37 @@ export const rolPermiso = pgTable(
       .references(() => permiso.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
   },
   (t) => [primaryKey({ columns: [t.rolId, t.permisoId] })],
+);
+
+// ---------------------------------------------------------------------------
+// Fase 1 — Auditoría transversal (T4 de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+/**
+ * Bitácora append-only de cambios (D6 de `Docs/modelo_datos_v2.md`).
+ *
+ * La inmutabilidad se refuerza en la migración con un trigger que rechaza
+ * `UPDATE` y `DELETE`; la aplicación solo inserta y lee.
+ *
+ * `entidad_id` es UUID porque todas las entidades auditadas de Fase 1 usan
+ * esa PK. `cambios` guarda el diff serializable (`{ campo: { anterior, nuevo } }`).
+ */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    actorId: uuid('actor_id'),
+    entidad: varchar('entidad', { length: 80 }).notNull(),
+    entidadId: uuid('entidad_id').notNull(),
+    accion: varchar('accion', { length: 50 }).notNull(),
+    cambios: jsonb('cambios').$type<Record<string, unknown>>(),
+    ip: varchar('ip', { length: 45 }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('audit_log_entidad_idx').on(t.entidad, t.entidadId),
+    index('audit_log_created_at_idx').on(t.createdAt),
+  ],
 );

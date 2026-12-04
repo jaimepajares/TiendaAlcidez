@@ -20,6 +20,58 @@ import * as schema from '../schema';
 type Database = PostgresJsDatabase<typeof schema>;
 
 /**
+ * Columnas públicas de los catálogos con auditoría. Se proyectan de forma
+ * explícita para no filtrar `created_at`/`created_by`/`updated_at`/`updated_by`
+ * (T4) a través del puerto de lectura.
+ */
+const bancoColumns = {
+  id: schema.banco.id,
+  nombre: schema.banco.nombre,
+  codigo: schema.banco.codigo,
+  activo: schema.banco.activo,
+};
+
+const zonaColumns = {
+  id: schema.zona.id,
+  nombre: schema.zona.nombre,
+  descripcion: schema.zona.descripcion,
+  activo: schema.zona.activo,
+};
+
+const listaPrecioColumns = {
+  id: schema.listaPrecio.id,
+  nombre: schema.listaPrecio.nombre,
+  monedaCodigo: schema.listaPrecio.monedaCodigo,
+  esDefault: schema.listaPrecio.esDefault,
+  activo: schema.listaPrecio.activo,
+};
+
+const categoriaClienteColumns = {
+  id: schema.categoriaCliente.id,
+  nombre: schema.categoriaCliente.nombre,
+  listaPrecioId: schema.categoriaCliente.listaPrecioId,
+  descuentoMaxPct: schema.categoriaCliente.descuentoMaxPct,
+  activo: schema.categoriaCliente.activo,
+};
+
+const categoriaProveedorColumns = {
+  id: schema.categoriaProveedor.id,
+  nombre: schema.categoriaProveedor.nombre,
+  activo: schema.categoriaProveedor.activo,
+};
+
+const impuestoColumns = {
+  id: schema.impuesto.id,
+  codigo: schema.impuesto.codigo,
+  nombre: schema.impuesto.nombre,
+  tipo: schema.impuesto.tipo,
+  tasa: schema.impuesto.tasa,
+  incluidoEnPrecio: schema.impuesto.incluidoEnPrecio,
+  vigenteDesde: schema.impuesto.vigenteDesde,
+  vigenteHasta: schema.impuesto.vigenteHasta,
+};
+
+/**
  * Implementación de lectura de catálogos con Drizzle. Las columnas `numeric`
  * se exponen como `string` (no se convierten a `number`) para preservar la
  * precisión; el dominio las interpreta con `Money` cuando corresponde.
@@ -53,7 +105,7 @@ export class DrizzleCatalogRepository implements CatalogRepositoryPort {
 
   async listBancos(options: ListCatalogsOptions = {}): Promise<BancoRecord[]> {
     return this.db
-      .select()
+      .select(bancoColumns)
       .from(schema.banco)
       .where(options.includeInactive ? undefined : eq(schema.banco.activo, true))
       .orderBy(asc(schema.banco.nombre));
@@ -61,7 +113,7 @@ export class DrizzleCatalogRepository implements CatalogRepositoryPort {
 
   async listZonas(options: ListCatalogsOptions = {}): Promise<ZonaRecord[]> {
     return this.db
-      .select()
+      .select(zonaColumns)
       .from(schema.zona)
       .where(options.includeInactive ? undefined : eq(schema.zona.activo, true))
       .orderBy(asc(schema.zona.nombre));
@@ -69,7 +121,7 @@ export class DrizzleCatalogRepository implements CatalogRepositoryPort {
 
   async listListasPrecio(options: ListCatalogsOptions = {}): Promise<ListaPrecioRecord[]> {
     return this.db
-      .select()
+      .select(listaPrecioColumns)
       .from(schema.listaPrecio)
       .where(options.includeInactive ? undefined : eq(schema.listaPrecio.activo, true))
       .orderBy(asc(schema.listaPrecio.nombre));
@@ -79,7 +131,7 @@ export class DrizzleCatalogRepository implements CatalogRepositoryPort {
     options: ListCatalogsOptions = {},
   ): Promise<CategoriaClienteRecord[]> {
     return this.db
-      .select()
+      .select(categoriaClienteColumns)
       .from(schema.categoriaCliente)
       .where(options.includeInactive ? undefined : eq(schema.categoriaCliente.activo, true))
       .orderBy(asc(schema.categoriaCliente.nombre));
@@ -89,7 +141,7 @@ export class DrizzleCatalogRepository implements CatalogRepositoryPort {
     options: ListCatalogsOptions = {},
   ): Promise<CategoriaProveedorRecord[]> {
     return this.db
-      .select()
+      .select(categoriaProveedorColumns)
       .from(schema.categoriaProveedor)
       .where(options.includeInactive ? undefined : eq(schema.categoriaProveedor.activo, true))
       .orderBy(asc(schema.categoriaProveedor.nombre));
@@ -97,7 +149,7 @@ export class DrizzleCatalogRepository implements CatalogRepositoryPort {
 
   async listImpuestos(): Promise<ImpuestoRecord[]> {
     const rows = await this.db
-      .select()
+      .select(impuestoColumns)
       .from(schema.impuesto)
       .orderBy(asc(schema.impuesto.codigo));
 
