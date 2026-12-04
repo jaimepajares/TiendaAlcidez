@@ -1,5 +1,6 @@
 import { asc, eq, inArray } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type { CryptoPort } from '../../../application/ports/CryptoPort';
 import type { ProveedorRepositoryPort } from '../../../application/ports/ProveedorRepositoryPort';
 import {
   Proveedor,
@@ -42,12 +43,12 @@ function direccionDesdeFila(row: DireccionRow): ProveedorDireccionSnapshot {
   };
 }
 
-function cuentaDesdeFila(row: CuentaRow): ProveedorCuentaBancoSnapshot {
+function cuentaDesdeFila(row: CuentaRow, crypto: CryptoPort): ProveedorCuentaBancoSnapshot {
   return {
     id: row.id,
     bancoId: row.bancoId,
     tipoCuenta: row.tipoCuenta,
-    numeroCuenta: row.numeroCuenta,
+    numeroCuenta: crypto.descifrar(row.numeroCuenta),
     titular: row.titular,
     swiftIban: row.swiftIban,
     monedaCodigo: row.monedaCodigo,
@@ -74,6 +75,7 @@ function toDomain(
   contactos: ContactoRow[],
   direcciones: DireccionRow[],
   cuentas: CuentaRow[],
+  crypto: CryptoPort,
 ): Proveedor {
   return Proveedor.rehidratar({
     id: row.id,
@@ -93,7 +95,7 @@ function toDomain(
     activo: row.activo,
     contactos: contactos.map(contactoDesdeFila),
     direcciones: direcciones.map(direccionDesdeFila),
-    cuentasBancarias: cuentas.map(cuentaDesdeFila),
+    cuentasBancarias: cuentas.map((cuenta) => cuentaDesdeFila(cuenta, crypto)),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     createdBy: row.createdBy,
@@ -111,7 +113,10 @@ function toDomain(
  * intercambiar cuál parte lo es.
  */
 export class DrizzleProveedorRepository implements ProveedorRepositoryPort {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly crypto: CryptoPort,
+  ) {}
 
   async crear(proveedor: Proveedor): Promise<Proveedor> {
     await this.db.transaction(async (tx) => {
@@ -207,7 +212,7 @@ export class DrizzleProveedorRepository implements ProveedorRepositoryPort {
         .orderBy(asc(schema.proveedorCuentaBanco.id)),
     ]);
 
-    return toDomain(row, contactos, direcciones, cuentas);
+    return toDomain(row, contactos, direcciones, cuentas, this.crypto);
   }
 
   async listar(): Promise<Proveedor[]> {
@@ -249,6 +254,7 @@ export class DrizzleProveedorRepository implements ProveedorRepositoryPort {
         contactosPorProveedor.get(row.id) ?? [],
         direccionesPorProveedor.get(row.id) ?? [],
         cuentasPorProveedor.get(row.id) ?? [],
+        this.crypto,
       ),
     );
   }
@@ -320,7 +326,7 @@ export class DrizzleProveedorRepository implements ProveedorRepositoryPort {
           proveedorId: proveedor.id,
           bancoId: cuenta.bancoId,
           tipoCuenta: cuenta.tipoCuenta,
-          numeroCuenta: cuenta.numeroCuenta,
+          numeroCuenta: this.crypto.cifrar(cuenta.numeroCuenta),
           titular: cuenta.titular,
           swiftIban: cuenta.swiftIban,
           monedaCodigo: cuenta.monedaCodigo,

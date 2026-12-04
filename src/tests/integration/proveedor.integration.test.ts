@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Proveedor } from '../../domain/entities/Proveedor';
+import { AesGcmCrypto } from '../../infrastructure/crypto/AesGcmCrypto';
 import { DrizzleProveedorRepository } from '../../infrastructure/persistence/repositories/DrizzleProveedorRepository';
 import * as schema from '../../infrastructure/persistence/schema';
 import { seedCatalogs } from '../../infrastructure/persistence/seeds/seed-catalogs';
@@ -43,7 +44,10 @@ describe.skipIf(!testDatabaseUrl)('proveedores contra PostgreSQL real', () => {
     const connection = postgres(testDatabaseUrl!, { max: 1 });
     client = connection;
     db = drizzle(connection, { schema });
-    repository = new DrizzleProveedorRepository(db);
+    repository = new DrizzleProveedorRepository(
+      db,
+      new AesGcmCrypto('clave-de-prueba-suficientemente-larga'),
+    );
 
     await migrate(db, { migrationsFolder: 'drizzle' });
     await connection`truncate table proveedor restart identity cascade`;
@@ -130,6 +134,15 @@ describe.skipIf(!testDatabaseUrl)('proveedores contra PostgreSQL real', () => {
     expect(encontrado!.contactos[0]?.nombre).toBe('Marta Ruiz');
     expect(encontrado!.direcciones[0]?.municipioId).toBe(municipioId);
     expect(encontrado!.cuentasBancarias[0]?.monedaCodigo).toBe('USD');
+    expect(encontrado!.cuentasBancarias[0]?.numeroCuenta).toBe('000123456');
+
+    // El número de cuenta se guarda cifrado (T8); la API ve el texto plano.
+    const [filaCuenta] = await db
+      .select()
+      .from(schema.proveedorCuentaBanco)
+      .where(eq(schema.proveedorCuentaBanco.proveedorId, creado.id));
+    expect(filaCuenta?.numeroCuenta).toMatch(/^v1\./);
+    expect(filaCuenta?.numeroCuenta).not.toBe('000123456');
 
     const todos = await repository.listar();
     expect(todos.map((proveedor) => proveedor.id)).toContain(creado.id);

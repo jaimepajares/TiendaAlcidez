@@ -8,6 +8,8 @@ const envSchema = z.object({
   STORAGE_PROVIDER: z.enum(['local', 'gcs']).default('local'),
   STORAGE_LOCAL_PATH: z.string().min(1).default('/data/uploads'),
   GCS_BUCKET_NAME: z.string().optional(),
+  /** Secreto para cifrado en reposo; obligatorio en producción. */
+  ENCRYPTION_KEY: z.string().min(16).optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
@@ -40,6 +42,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error(
       'Configuración inválida: GCS_BUCKET_NAME es obligatorio cuando STORAGE_PROVIDER=gcs',
     );
+  }
+
+  if (config.NODE_ENV === 'production' && !config.ENCRYPTION_KEY) {
+    throw new Error('Configuración inválida: ENCRYPTION_KEY es obligatoria en producción');
   }
 
   return config;

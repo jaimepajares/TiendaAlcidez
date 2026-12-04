@@ -27,6 +27,17 @@ describe('loadConfig', () => {
     ).toThrow(/GCS_BUCKET_NAME/);
   });
 
+  it('exige ENCRYPTION_KEY en producción', () => {
+    expect(() =>
+      loadConfig({
+        ...baseEnv,
+        NODE_ENV: 'production',
+        STORAGE_PROVIDER: 'gcs',
+        GCS_BUCKET_NAME: 'bucket',
+      } as NodeJS.ProcessEnv),
+    ).toThrow(/ENCRYPTION_KEY/);
+  });
+
   it('exige DATABASE_URL', () => {
     expect(() => loadConfig({ NODE_ENV: 'development' } as NodeJS.ProcessEnv)).toThrow(
       /DATABASE_URL/,
