@@ -519,6 +519,31 @@ export class Proveedor {
     });
   }
 
+  /**
+   * Marca una cuenta bancaria como homologada (RN-PROV-02, T8).
+   *
+   * La homologación solo debe invocarse desde el caso de uso protegido por
+   * `proveedor.cuenta.aprobar`; el resto de la cuenta se conserva intacto.
+   */
+  homologarCuenta(cuentaId: string, updatedBy?: string | null): Proveedor {
+    const existe = this.cuentasBancarias.some((cuenta) => cuenta.id === cuentaId);
+    if (!existe) {
+      throw new Error(`Cuenta bancaria no encontrada: ${cuentaId}`);
+    }
+
+    const snapshot = this.toSnapshot();
+    return new Proveedor({
+      ...snapshot,
+      cuentasBancarias: this.cuentasBancarias.map((cuenta) =>
+        cuenta.id === cuentaId
+          ? { ...cuenta.toSnapshot(), homologada: true }
+          : cuenta.toSnapshot(),
+      ),
+      updatedAt: new Date(),
+      updatedBy: updatedBy !== undefined ? updatedBy : snapshot.updatedBy,
+    });
+  }
+
   toSnapshot(): ProveedorSnapshot {
     return {
       id: this.id,

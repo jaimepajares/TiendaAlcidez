@@ -6,7 +6,9 @@ import type {
 } from '../../application/ports/AuditRepositoryPort';
 import type { ClienteRepositoryPort } from '../../application/ports/ClienteRepositoryPort';
 import type { PermissionRepositoryPort } from '../../application/ports/PermissionRepositoryPort';
+import type { ProveedorRepositoryPort } from '../../application/ports/ProveedorRepositoryPort';
 import type { Cliente } from '../../domain/entities/Cliente';
+import type { Proveedor } from '../../domain/entities/Proveedor';
 
 /**
  * Dobles de prueba compartidos por los tests de casos de uso y HTTP (T6).
@@ -34,6 +36,32 @@ export class FakeClienteRepository implements ClienteRepositoryPort {
   }
 
   async listar(): Promise<Cliente[]> {
+    return [...this.items.values()];
+  }
+}
+
+export class FakeProveedorRepository implements ProveedorRepositoryPort {
+  readonly items = new Map<string, Proveedor>();
+
+  /** Cuando se define, `crear` lo lanza para simular fallas de PostgreSQL. */
+  errorCrear?: unknown;
+
+  async crear(proveedor: Proveedor): Promise<Proveedor> {
+    if (this.errorCrear) throw this.errorCrear;
+    this.items.set(proveedor.id, proveedor);
+    return proveedor;
+  }
+
+  async actualizar(proveedor: Proveedor): Promise<Proveedor> {
+    this.items.set(proveedor.id, proveedor);
+    return proveedor;
+  }
+
+  async buscarPorId(id: string): Promise<Proveedor | null> {
+    return this.items.get(id) ?? null;
+  }
+
+  async listar(): Promise<Proveedor[]> {
     return [...this.items.values()];
   }
 }
