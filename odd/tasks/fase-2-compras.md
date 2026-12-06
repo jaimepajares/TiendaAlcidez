@@ -25,7 +25,7 @@ Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloquea
 | T12 | S3 | inline | hecho | b859d29 | requisición casos de uso + HTTP |
 | T13 | S4 | inline | hecho | 619e579 | OC dominio+persistencia |
 | T14 | S5 | inline | hecho | 36a1dfe | OC casos de uso + HTTP + RN-PROV-01 |
-| T15 | S6 | inline | hecho | - | recepción mercadería |
+| T15 | S6 | inline | hecho | 67c9cd7 | recepción mercadería |
 | T16 | S7 | inline | pendiente | - | factura proveedor + 3-way + CxP |
 | T17 | S8 | inline | pendiente | - | cierre fase 2 |
 
@@ -38,3 +38,4 @@ Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloquea
 - L6 (2026-12-06, T13): Entidad CompraOrden con líneas y totales Money, tablas compra_orden/_detalle (migración 0007), puerto y repo Drizzle. Verificación: typecheck OK, tests 112 passed/23 skipped, build OK.
 - L7 (2026-12-06, T14): Casos de uso/HTTP de OC (crear/editar/aprobar/anular) con RBAC compra.orden.crear/aprobar, RN-PROV-01 y chequeo de inmutabilidad por documentos vinculados. Verificación: typecheck OK, tests 116 passed/23 skipped, build OK.
 - L8 (2026-12-06, T15): Entidad CompraRecepcion + detalles ligados a línea de OC, puerto y repo Drizzle transaccional que registra recepción parcial/total, rechaza exceso (incluye recepciones previas) y actualiza estado de OC a parcial/completado. Migración 0008_compra_recepcion. CompraOrden permite transiciones aprobado->parcial/completado. tieneDocumentosVinculados considera recepciones. Verificación: typecheck OK, tests 116 passed/25 skipped, build OK.
+
