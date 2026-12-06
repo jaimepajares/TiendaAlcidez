@@ -26,7 +26,7 @@ Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloquea
 | T13 | S4 | inline | hecho | 619e579 | OC dominio+persistencia |
 | T14 | S5 | inline | hecho | 36a1dfe | OC casos de uso + HTTP + RN-PROV-01 |
 | T15 | S6 | inline | hecho | 67c9cd7 | recepción mercadería |
-| T16 | S7 | inline | hecho | - | factura proveedor + 3-way + CxP |
+| T16 | S7 | inline | hecho | 55039f1 | factura proveedor + 3-way + CxP |
 | T17 | S8 | inline | pendiente | - | cierre fase 2 |
 
 ## Log
@@ -40,3 +40,4 @@ Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloquea
 - L8 (2026-12-06, T15): Entidad CompraRecepcion + detalles ligados a línea de OC, puerto y repo Drizzle transaccional que registra recepción parcial/total, rechaza exceso (incluye recepciones previas) y actualiza estado de OC a parcial/completado. Migración 0008_compra_recepcion. CompraOrden permite transiciones aprobado->parcial/completado. tieneDocumentosVinculados considera recepciones. Verificación: typecheck OK, tests 116 passed/25 skipped, build OK.
 
 - L9 (2026-12-06, T16): Factura de proveedor con detalle ligado a línea de OC y puente factura-orden. Matching 3-way por precio unitario contra OC con tolerancia \	olerancia_matching_pct\ (RN-COM-01): dentro de tolerancia aprueba, fuera marca \evision_discrepancia\. Si proveedor es crédito y factura aprobada genera \cxp_documento\ con vencimiento = emisión + días de plazo (RN-COM-02). Migración 0009_compra_factura_cxp. tieneDocumentosVinculados considera facturas. Verificación: typecheck OK, tests 116 passed/27 skipped, build OK.
+
