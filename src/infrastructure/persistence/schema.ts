@@ -288,6 +288,27 @@ export const listaPrecio = pgTable(
   ],
 );
 
+/** Detalle de lista de precios: precio por ítem (Fase 3). */
+export const listaPrecioDetalle = pgTable(
+  'lista_precio_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    listaPrecioId: uuid('lista_precio_id')
+      .notNull()
+      .references(() => listaPrecio.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => item.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    precioUnitario: numeric('precio_unitario', { precision: 14, scale: 4 }).notNull(),
+    ...auditColumns(),
+  },
+  (t) => [
+    unique('lista_precio_detalle_lista_item_uq').on(t.listaPrecioId, t.itemId),
+    index('lista_precio_detalle_lista_idx').on(t.listaPrecioId),
+    check('lista_precio_detalle_precio_chk', sql`${t.precioUnitario} >= 0`),
+  ],
+);
+
 /** Categoría de cliente; determina la lista de precios por defecto. */
 export const categoriaCliente = pgTable(
   'categoria_cliente',
