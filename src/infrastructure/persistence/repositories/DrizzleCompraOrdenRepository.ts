@@ -115,8 +115,13 @@ export class DrizzleCompraOrdenRepository implements CompraOrdenRepositoryPort {
       .from(schema.compraRecepcion)
       .where(eq(schema.compraRecepcion.ordenId, id))
       .limit(1);
-    return Boolean(recepcion);
-    // T16: también considerar facturas vinculadas.
+    if (recepcion) return true;
+    const [factura] = await this.db
+      .select({ facturaId: schema.compraFacturaOrden.facturaId })
+      .from(schema.compraFacturaOrden)
+      .where(eq(schema.compraFacturaOrden.ordenId, id))
+      .limit(1);
+    return Boolean(factura);
   }
 
   private async obtener(id: string): Promise<CompraOrden> {

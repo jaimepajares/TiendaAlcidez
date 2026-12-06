@@ -427,6 +427,115 @@ export const compraRequisicionDetalle = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Fase 2 - Facturas de proveedor y CxP (T16 de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+/** Factura de proveedor (cabecera). `numero_factura_proveedor` es único por proveedor. */
+export const compraFactura = pgTable(
+  'compra_factura',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    proveedorId: uuid('proveedor_id')
+      .notNull()
+      .references(() => proveedor.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    numeroFacturaProveedor: varchar('numero_factura_proveedor', { length: 50 }).notNull(),
+    fechaEmision: date('fecha_emision', { mode: 'string' }).notNull(),
+    fechaVencimiento: date('fecha_vencimiento', { mode: 'string' }),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 })
+      .notNull()
+      .references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    estado: estadoDocumentoEnum('estado').notNull().default('borrador'),
+    observaciones: text('observaciones'),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoTotal: numeric('impuesto_total', { precision: 14, scale: 2 }).notNull().default('0'),
+    total: numeric('total', { precision: 14, scale: 2 }).notNull().default('0'),
+    ...auditColumns(),
+  },
+  (t) => [
+    unique('compra_factura_proveedor_numero_uq').on(t.proveedorId, t.numeroFacturaProveedor),
+    index('compra_factura_proveedor_idx').on(t.proveedorId),
+    index('compra_factura_estado_idx').on(t.estado),
+  ],
+);
+
+/** Detalle de factura de proveedor, ligado a una línea de OC para 3-way matching. */
+export const compraFacturaDetalle = pgTable(
+  'compra_factura_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    facturaId: uuid('factura_id')
+      .notNull()
+      .references(() => compraFactura.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    ordenDetalleId: uuid('orden_detalle_id')
+      .notNull()
+      .references(() => compraOrdenDetalle.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => item.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cantidad: numeric('cantidad', { precision: 14, scale: 4 }).notNull(),
+    precioUnitario: numeric('precio_unitario', { precision: 14, scale: 4 }).notNull(),
+    descuento: numeric('descuento', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoId: uuid('impuesto_id').references(() => impuesto.id, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [
+    index('compra_factura_detalle_factura_idx').on(t.facturaId),
+    index('compra_factura_detalle_orden_detalle_idx').on(t.ordenDetalleId),
+    check('compra_factura_detalle_cantidad_chk', sql`${t.cantidad} > 0`),
+    check('compra_factura_detalle_precio_chk', sql`${t.precioUnitario} >= 0`),
+    check('compra_factura_detalle_descuento_chk', sql`${t.descuento} >= 0`),
+  ],
+);
+
+/** Puente factura de proveedor ↔ orden de compra (3-way matching). */
+export const compraFacturaOrden = pgTable(
+  'compra_factura_orden',
+  {
+    facturaId: uuid('factura_id')
+      .notNull()
+      .references(() => compraFactura.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    ordenId: uuid('orden_id')
+      .notNull()
+      .references(() => compraOrden.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.facturaId, t.ordenId] }),
+    index('compra_factura_orden_orden_idx').on(t.ordenId),
+  ],
+);
+
+/** Documento de cuenta por pagar generado desde factura a crédito (RN-COM-02). */
+export const cxpDocumento = pgTable(
+  'cxp_documento',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    proveedorId: uuid('proveedor_id')
+      .notNull()
+      .references(() => proveedor.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    facturaId: uuid('factura_id')
+      .notNull()
+      .references(() => compraFactura.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    fechaEmision: date('fecha_emision', { mode: 'string' }).notNull(),
+    fechaVencimiento: date('fecha_vencimiento', { mode: 'string' }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 })
+      .notNull()
+      .references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    montoTotal: numeric('monto_total', { precision: 14, scale: 2 }).notNull(),
+    saldoPendiente: numeric('saldo_pendiente', { precision: 14, scale: 2 }).notNull(),
+    estado: varchar('estado', { length: 20 }).notNull().default('pendiente'),
+    ...auditColumns(),
+  },
+  (t) => [
+    unique('cxp_documento_factura_uq').on(t.facturaId),
+    index('cxp_documento_proveedor_idx').on(t.proveedorId),
+    index('cxp_documento_estado_idx').on(t.estado),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Fase 1 — RBAC mínimo (T3 de `Docs/plan_implementacion.md`)
 // ---------------------------------------------------------------------------
 
