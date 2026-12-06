@@ -92,6 +92,65 @@ const auditColumns = () => ({
 });
 
 // ---------------------------------------------------------------------------
+// Fase 2 - ?rdenes de compra (T13 de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+/** Encabezado de orden de compra. */
+export const compraOrden = pgTable(
+  'compra_orden',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    proveedorId: uuid('proveedor_id')
+      .notNull()
+      .references(() => proveedor.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    fecha: date('fecha', { mode: 'string' }).notNull(),
+    fechaEntregaEsperada: date('fecha_entrega_esperada', { mode: 'string' }),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 })
+      .notNull()
+      .references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    estado: estadoDocumentoEnum('estado').notNull().default('borrador'),
+    observaciones: text('observaciones'),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoTotal: numeric('impuesto_total', { precision: 14, scale: 2 }).notNull().default('0'),
+    total: numeric('total', { precision: 14, scale: 2 }).notNull().default('0'),
+    ...auditColumns(),
+  },
+  (t) => [
+    index('compra_orden_proveedor_idx').on(t.proveedorId),
+    index('compra_orden_estado_idx').on(t.estado),
+    index('compra_orden_fecha_idx').on(t.fecha),
+  ],
+);
+
+/** L?nea de orden de compra. */
+export const compraOrdenDetalle = pgTable(
+  'compra_orden_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ordenId: uuid('orden_id')
+      .notNull()
+      .references(() => compraOrden.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => item.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cantidad: numeric('cantidad', { precision: 14, scale: 4 }).notNull(),
+    precioUnitario: numeric('precio_unitario', { precision: 14, scale: 4 }).notNull(),
+    descuento: numeric('descuento', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoId: uuid('impuesto_id').references(() => impuesto.id, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [
+    index('compra_orden_detalle_orden_idx').on(t.ordenId),
+    check('compra_orden_detalle_cantidad_chk', sql`${t.cantidad} > 0`),
+    check('compra_orden_detalle_precio_chk', sql`${t.precioUnitario} >= 0`),
+    check('compra_orden_detalle_descuento_chk', sql`${t.descuento} >= 0`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Fase 1 — Catálogos (T2 de `Docs/plan_implementacion.md`)
 // ---------------------------------------------------------------------------
 

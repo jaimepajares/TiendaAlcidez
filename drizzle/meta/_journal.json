@@ -50,6 +50,13 @@
       "when": 1796574467986,
       "tag": "0006_compra_requisicion",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796575144134,
+      "tag": "0007_compra_orden",
+      "breakpoints": true
     }
   ]
 }
