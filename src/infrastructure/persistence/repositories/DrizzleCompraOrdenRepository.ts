@@ -109,9 +109,14 @@ export class DrizzleCompraOrdenRepository implements CompraOrdenRepositoryPort {
     return rows.map((row) => toDomain(row, por.get(row.id) ?? []));
   }
 
-  async tieneDocumentosVinculados(_id: string): Promise<boolean> {
-    // T15/T16 agregarán recepciones/facturas; mientras no existan, no hay vínculos.
-    return false;
+  async tieneDocumentosVinculados(id: string): Promise<boolean> {
+    const [recepcion] = await this.db
+      .select({ id: schema.compraRecepcion.id })
+      .from(schema.compraRecepcion)
+      .where(eq(schema.compraRecepcion.ordenId, id))
+      .limit(1);
+    return Boolean(recepcion);
+    // T16: también considerar facturas vinculadas.
   }
 
   private async obtener(id: string): Promise<CompraOrden> {

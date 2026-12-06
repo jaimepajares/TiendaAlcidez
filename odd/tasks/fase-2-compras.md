@@ -1,4 +1,4 @@
-# Fase 2 - Compras
+﻿# Fase 2 - Compras
 
 Objetivo: implementar el flujo de compras (requisición, OC, recepción, factura proveedor, 3-way matching y CxP) en capas de dominio, aplicación, persistencia HTTP y pruebas.
 Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (commits atómicos locales). Runner: `npm run typecheck && npm test && npm run build`.
@@ -20,12 +20,12 @@ Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloquea
 
 | ID | S# | Ruta | Estado | Commit | Notas |
 |---|---|---|---|---|---|
-| T10 | S1 | inline | pendiente | - | ítem + parametro_sistema + seed + repo |
-| T11 | S2 | inline | pendiente | - | requisición dominio+persistencia |
-| T12 | S3 | inline | pendiente | - | requisición casos de uso + HTTP |
+| T10 | S1 | inline | hecho | b5c5f3b | ítem + parametro_sistema + seed + repo |
+| T11 | S2 | inline | hecho | b87bece | requisición dominio+persistencia |
+| T12 | S3 | inline | hecho | b859d29 | requisición casos de uso + HTTP |
 | T13 | S4 | inline | hecho | 619e579 | OC dominio+persistencia |
-| T14 | S5 | inline | hecho | T14 | OC casos de uso + HTTP + RN-PROV-01 |
-| T15 | S6 | inline | pendiente | - | recepción mercadería |
+| T14 | S5 | inline | hecho | 36a1dfe | OC casos de uso + HTTP + RN-PROV-01 |
+| T15 | S6 | inline | hecho | - | recepción mercadería |
 | T16 | S7 | inline | pendiente | - | factura proveedor + 3-way + CxP |
 | T17 | S8 | inline | pendiente | - | cierre fase 2 |
 
@@ -33,7 +33,8 @@ Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloquea
 
 - L1 (2026-12-06, usuario): "continua hasta terminar, siempre commits atomicos y en español"
 - L2 (2026-12-06): Se creó el documento de Fase 2 a partir de `Docs/plan_implementacion.md` (T10-T17). Contexto previo: Fase 1 completada (T1-T9, commit 336a6b7 cierra plan). Se trabajará inline, tarea por tarea, con commits atómicos en español.
-- L4 (2026-12-06, T11): Se agreg? entidad CompraRequisicion (estados borrador->pendiente_aprobacion->aprobado/anulado), tablas compra_requisicion/_detalle (migraci?n 0006), puerto y repo Drizzle transaccional. Verificaci?n: typecheck OK, tests 102 passed/22 skipped, build OK.
-- L5 (2026-12-06, T12): Casos de uso de requisici?n (crear/editar/aprobar/anular/obtener/listar) con RBAC compra.requisicion.crear/aprobar, rutas Fastify+Zod y wiring en server/main. Seed RBAC actualizado. Verificaci?n: typecheck OK, tests 109 passed/22 skipped, build OK.
-- L6 (2026-12-06, T13): Entidad CompraOrden con l?neas y totales Money, tablas compra_orden/_detalle (migraci?n 0007), puerto y repo Drizzle. Verificaci?n: typecheck OK, tests 112 passed/23 skipped, build OK.
-- L7 (2026-12-06, T14): Casos de uso/HTTP de OC (crear/editar/aprobar/anular) con RBAC compra.orden.crear/aprobar, RN-PROV-01 y chequeo de inmutabilidad por documentos vinculados. Verificaci?n: typecheck OK, tests 116 passed/23 skipped, build OK.
+- L4 (2026-12-06, T11): Se agregó entidad CompraRequisicion (estados borrador->pendiente_aprobacion->aprobado/anulado), tablas compra_requisicion/_detalle (migración 0006), puerto y repo Drizzle transaccional. Verificación: typecheck OK, tests 102 passed/22 skipped, build OK.
+- L5 (2026-12-06, T12): Casos de uso de requisición (crear/editar/aprobar/anular/obtener/listar) con RBAC compra.requisicion.crear/aprobar, rutas Fastify+Zod y wiring en server/main. Seed RBAC actualizado. Verificación: typecheck OK, tests 109 passed/22 skipped, build OK.
+- L6 (2026-12-06, T13): Entidad CompraOrden con líneas y totales Money, tablas compra_orden/_detalle (migración 0007), puerto y repo Drizzle. Verificación: typecheck OK, tests 112 passed/23 skipped, build OK.
+- L7 (2026-12-06, T14): Casos de uso/HTTP de OC (crear/editar/aprobar/anular) con RBAC compra.orden.crear/aprobar, RN-PROV-01 y chequeo de inmutabilidad por documentos vinculados. Verificación: typecheck OK, tests 116 passed/23 skipped, build OK.
+- L8 (2026-12-06, T15): Entidad CompraRecepcion + detalles ligados a línea de OC, puerto y repo Drizzle transaccional que registra recepción parcial/total, rechaza exceso (incluye recepciones previas) y actualiza estado de OC a parcial/completado. Migración 0008_compra_recepcion. CompraOrden permite transiciones aprobado->parcial/completado. tieneDocumentosVinculados considera recepciones. Verificación: typecheck OK, tests 116 passed/25 skipped, build OK.

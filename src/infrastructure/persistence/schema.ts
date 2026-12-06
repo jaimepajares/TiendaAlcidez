@@ -151,6 +151,46 @@ export const compraOrdenDetalle = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Fase 2 - Recepciones de mercader?a (T15 de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+export const compraRecepcion = pgTable(
+  'compra_recepcion',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ordenId: uuid('orden_id')
+      .notNull()
+      .references(() => compraOrden.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    fecha: date('fecha', { mode: 'string' }).notNull(),
+    observaciones: text('observaciones'),
+    ...auditColumns(),
+  },
+  (t) => [
+    index('compra_recepcion_orden_idx').on(t.ordenId),
+    index('compra_recepcion_fecha_idx').on(t.fecha),
+  ],
+);
+
+export const compraRecepcionDetalle = pgTable(
+  'compra_recepcion_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    recepcionId: uuid('recepcion_id')
+      .notNull()
+      .references(() => compraRecepcion.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    ordenDetalleId: uuid('orden_detalle_id')
+      .notNull()
+      .references(() => compraOrdenDetalle.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cantidadRecibida: numeric('cantidad_recibida', { precision: 14, scale: 4 }).notNull(),
+  },
+  (t) => [
+    index('compra_recepcion_detalle_recepcion_idx').on(t.recepcionId),
+    index('compra_recepcion_detalle_orden_detalle_idx').on(t.ordenDetalleId),
+    check('compra_recepcion_detalle_cantidad_chk', sql`${t.cantidadRecibida} > 0`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Fase 1 — Catálogos (T2 de `Docs/plan_implementacion.md`)
 // ---------------------------------------------------------------------------
 

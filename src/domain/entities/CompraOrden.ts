@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+﻿import { randomUUID } from 'node:crypto';
 import { Money } from '../value-objects/Money';
 
 export const ESTADOS_ORDEN_COMPRA = [
@@ -16,7 +16,8 @@ export type EstadoOrdenCompra = (typeof ESTADOS_ORDEN_COMPRA)[number];
 const TRANSICIONES: Record<EstadoOrdenCompra, readonly EstadoOrdenCompra[]> = {
   borrador: ['pendiente_aprobacion', 'anulado'],
   pendiente_aprobacion: ['aprobado', 'anulado'],
-  aprobado: ['enviado', 'anulado'],
+  // aprobado puede recibir mercadería directa (parcial/completado) o enviarse primero.
+  aprobado: ['enviado', 'parcial', 'completado', 'anulado'],
   enviado: ['parcial', 'completado', 'anulado'],
   parcial: ['completado', 'anulado'],
   completado: [],
@@ -107,7 +108,7 @@ function calcularSubtotalLinea(cantidad: string, precioUnitario: string, descuen
   const bruto = Math.round(Number(cantidad) * Number(precioUnitario) * 100);
   const brutoMoney = Money.fromCents(bruto);
   const desc = dinero(descuento);
-  if (desc.cents > brutoMoney.cents) throw new Error('El descuento no puede exceder el subtotal de la línea');
+  if (desc.cents > brutoMoney.cents) throw new Error('El descuento no puede exceder el subtotal de la lÃ­nea');
   return brutoMoney.subtract(desc);
 }
 
@@ -115,10 +116,10 @@ function normalizarDetalles(
   detalles: CompraOrdenDetalleInput[],
   ordenId: string,
 ): CompraOrdenDetalleSnapshot[] {
-  if (detalles.length === 0) throw new Error('La orden debe tener al menos una línea');
+  if (detalles.length === 0) throw new Error('La orden debe tener al menos una lÃ­nea');
   return detalles.map((d) => {
     const itemId = d.itemId?.trim();
-    if (!itemId) throw new Error('Cada línea debe indicar un ítem');
+    if (!itemId) throw new Error('Cada lÃ­nea debe indicar un Ã­tem');
     const cantidad = normalizarCantidad(d.cantidad);
     const precioUnitario = normalizarPrecio(d.precioUnitario);
     const descuento = dinero(d.descuento ?? '0').toDecimalString();
@@ -139,7 +140,7 @@ function normalizarDetalles(
 function calcularTotales(detalles: CompraOrdenDetalleSnapshot[]) {
   let subtotal = Money.zero();
   for (const d of detalles) subtotal = subtotal.add(dinero(d.subtotal));
-  // Impuesto total se calcula en T14/T16 según impuesto; por ahora 0, pero la estructura existe.
+  // Impuesto total se calcula en T14/T16 segÃºn impuesto; por ahora 0, pero la estructura existe.
   const impuestoTotal = Money.zero();
   const total = subtotal.add(impuestoTotal);
   return {
@@ -257,7 +258,7 @@ export class CompraOrden {
   }
 
   transicionar(estado: EstadoOrdenCompra, updatedBy?: string | null): CompraOrden {
-    if (!ESTADOS_ORDEN_COMPRA.includes(estado)) throw new Error(`Estado de orden inválido: "${estado}"`);
+    if (!ESTADOS_ORDEN_COMPRA.includes(estado)) throw new Error(`Estado de orden invÃ¡lido: "${estado}"`);
     const permitidos = TRANSICIONES[this.estado];
     if (!permitidos.includes(estado)) throw new Error(`No se puede pasar de ${this.estado} a ${estado}`);
     const s = this.toSnapshot();
@@ -285,9 +286,10 @@ export class CompraOrden {
   }
 
   private validar(): void {
-    if (!ESTADOS_ORDEN_COMPRA.includes(this.estado)) throw new Error(`Estado de orden inválido: "${this.estado}"`);
+    if (!ESTADOS_ORDEN_COMPRA.includes(this.estado)) throw new Error(`Estado de orden invÃ¡lido: "${this.estado}"`);
     if (!this.proveedorId) throw new Error('La orden requiere proveedor');
-    if (this.detalles.length === 0) throw new Error('La orden debe tener al menos una línea');
-    if (!/^[A-Z]{3}$/.test(this.monedaCodigo)) throw new Error('Moneda inválida');
+    if (this.detalles.length === 0) throw new Error('La orden debe tener al menos una lÃ­nea');
+    if (!/^[A-Z]{3}$/.test(this.monedaCodigo)) throw new Error('Moneda invÃ¡lida');
   }
 }
+
