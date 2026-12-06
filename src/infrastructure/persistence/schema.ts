@@ -557,6 +557,43 @@ export const cxpDocumento = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Fase 3 - Ventas (T19+ de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+export const ventaCotizacion = pgTable(
+  'venta_cotizacion',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clienteId: uuid('cliente_id').notNull().references(() => cliente.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    fechaEmision: date('fecha_emision', { mode: 'string' }).notNull(),
+    fechaVencimiento: date('fecha_vencimiento', { mode: 'string' }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 }).notNull().references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    estado: varchar('estado', { length: 30 }).notNull().default('borrador'),
+    observaciones: text('observaciones'),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoTotal: numeric('impuesto_total', { precision: 14, scale: 2 }).notNull().default('0'),
+    total: numeric('total', { precision: 14, scale: 2 }).notNull().default('0'),
+    ...auditColumns(),
+  },
+  (t) => [index('venta_cotizacion_cliente_idx').on(t.clienteId), index('venta_cotizacion_estado_idx').on(t.estado)],
+);
+
+export const ventaCotizacionDetalle = pgTable(
+  'venta_cotizacion_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cotizacionId: uuid('cotizacion_id').notNull().references(() => ventaCotizacion.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    itemId: uuid('item_id').notNull().references(() => item.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cantidad: numeric('cantidad', { precision: 14, scale: 4 }).notNull(),
+    precioUnitario: numeric('precio_unitario', { precision: 14, scale: 4 }).notNull(),
+    descuento: numeric('descuento', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoId: uuid('impuesto_id').references(() => impuesto.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [index('venta_cotizacion_detalle_cotizacion_idx').on(t.cotizacionId), check('venta_cotizacion_detalle_cantidad_chk', sql`${t.cantidad} > 0`)],
+);
+
+// ---------------------------------------------------------------------------
 // Fase 1 — RBAC mínimo (T3 de `Docs/plan_implementacion.md`)
 // ---------------------------------------------------------------------------
 

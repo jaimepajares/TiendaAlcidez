@@ -17,8 +17,8 @@ Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (comm
 
 | ID | S# | Ruta | Estado | Commit | Notas |
 |---|---|---|---|---|---|
-| T18 | S1 | inline | hecho | - | lista_precio_detalle |
-| T19 | S2 | inline | pendiente | - | cotización |
+| T18 | S1 | inline | hecho | f4060ff | lista_precio_detalle |
+| T19 | S2 | inline | hecho | - | cotización |
 | T20 | S3 | inline | pendiente | - | orden venta + RN-VEN-01 |
 | T21 | S4 | inline | pendiente | - | correlativo atómico + factura |
 | T22 | S5 | inline | pendiente | - | CxC + notas |
@@ -31,3 +31,5 @@ Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (comm
 - L2 (2026-12-06): Se define Fase 3 en tareas T18-T24 a partir del plan. Supuestos: DTE se implementa como puerto + adaptador noop local (pregunta abierta del modelo); inventario fuera de alcance (solo estructura comercial); autenticación sigue por `x-usuario-id`.
 
 - L3 (2026-12-06, T18): lista_precio_detalle (schema+repo+upsert) con migración 0010 e integración. Verificación: typecheck OK, tests 116 passed/28 skipped, build OK.
+
+- L4 (2026-12-06, T19): Cotización de venta (dominio+persistencia) con vigencia y transición a convertida. Migración 0011 e integración. Verificación: typecheck OK, tests 116 passed/29 skipped, build OK.
