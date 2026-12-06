@@ -1,8 +1,8 @@
-# TiendaAlcidez — Backend ERP
+﻿# TiendaAlcidez - Backend ERP
 
 Backend del ERP de TiendaAlcidez: API HTTP con Fastify + Drizzle ORM sobre PostgreSQL, con arquitectura hexagonal (dominio, aplicación, infraestructura e interfaces).
 
-Estado actual: **Fase 1 — Catálogos y maestros** (catálogos base, clientes y proveedores con validación fiscal, RBAC de aprobación y auditoría). Ver `Docs/plan_implementacion.md` para el plan por fases.
+Estado actual: **Fase 2 - Compras completada** (catálogos/maestros, clientes/proveedores, requisiciones, órdenes de compra, recepciones, facturas de proveedor con 3-way matching y CxP). Ver `Docs/plan_implementacion.md` para el plan por fases.
 
 ## Requisitos
 
@@ -73,9 +73,9 @@ npx vitest run src/tests/integration
 
 Nunca apuntar `TEST_DATABASE_URL` a una base con datos reales.
 
-## API Fase 1
+## API
 
-La autenticación completa queda fuera de alcance (decisión D11). Mientras tanto, los endpoints que mutan reciben el `usuario.id` en el encabezado `x-usuario-id`, que la capa de entrada confía para RBAC y auditoría. El seed crea un administrador de demostración con todos los permisos de Fase 1:
+La autenticación completa queda fuera de alcance (decisión D11). Mientras tanto, los endpoints que mutan reciben el `usuario.id` en el encabezado `x-usuario-id`, que la capa de entrada confía para RBAC y auditoría. El seed crea un administrador de demostración con todos los permisos:
 
 ```
 x-usuario-id: 00000000-0000-4000-8000-000000000001   (rol Administrador)
@@ -86,8 +86,8 @@ x-usuario-id: 00000000-0000-4000-8000-000000000001   (rol Administrador)
 | Método | Ruta                      | Permiso                                                    |
 | :----- | :------------------------ | :--------------------------------------------------------- |
 | POST   | `/clientes`               | `cliente.crear`                                            |
-| GET    | `/clientes`               | — (lectura abierta en Fase 1)                              |
-| GET    | `/clientes/:id`           | — (lectura abierta en Fase 1)                              |
+| GET    | `/clientes`               | lectura abierta en Fase 1                                  |
+| GET    | `/clientes/:id`           | lectura abierta en Fase 1                                  |
 | PATCH  | `/clientes/:id`           | `cliente.crear`; cambios de crédito exigen `cliente.credito.aprobar` |
 | PATCH  | `/clientes/:id/estado`    | `cliente.credito.aprobar`                                  |
 
@@ -96,19 +96,29 @@ x-usuario-id: 00000000-0000-4000-8000-000000000001   (rol Administrador)
 | Método | Ruta                                           | Permiso                                                                 |
 | :----- | :--------------------------------------------- | :---------------------------------------------------------------------- |
 | POST   | `/proveedores`                                 | `proveedor.crear`; registrar cuentas bancarias exige además `proveedor.cuenta.aprobar` |
-| GET    | `/proveedores`                                 | — (lectura abierta en Fase 1)                                           |
-| GET    | `/proveedores/:id`                             | — (lectura abierta en Fase 1)                                           |
+| GET    | `/proveedores`                                 | lectura abierta en Fase 1                                           |
+| GET    | `/proveedores/:id`                             | lectura abierta en Fase 1                                           |
 | PATCH  | `/proveedores/:id`                             | `proveedor.crear`; tocar cuentas bancarias exige además `proveedor.cuenta.aprobar` |
 | PATCH  | `/proveedores/:id/cuentas/:cuentaId/homologar` | `proveedor.cuenta.aprobar`                                              |
 
-Ejemplo de alta de proveedor:
+### Compras (Fase 2)
 
-```powershell
-curl -X POST http://localhost:8080/proveedores `
-  -H "content-type: application/json" `
-  -H "x-usuario-id: 00000000-0000-4000-8000-000000000001" `
-  -d '{"tipoPersona":"juridica","razonSocial":"Insumos del Norte, S.A. de C.V.","nit":"0614-050707-104-8"}'
-```
+| Método | Ruta                              | Permiso |
+| :----- | :-------------------------------- | :------ |
+| POST   | `/compras/requisiciones`          | `compra.requisicion.crear` |
+| GET    | `/compras/requisiciones`          | lectura |
+| GET    | `/compras/requisiciones/:id`      | lectura |
+| PATCH  | `/compras/requisiciones/:id`      | `compra.requisicion.crear` |
+| POST   | `/compras/requisiciones/:id/aprobar` | `compra.requisicion.aprobar` |
+| POST   | `/compras/requisiciones/:id/anular`  | `compra.requisicion.aprobar` |
+| POST   | `/compras/ordenes`                | `compra.orden.crear` |
+| GET    | `/compras/ordenes`                | lectura |
+| GET    | `/compras/ordenes/:id`            | lectura |
+| PATCH  | `/compras/ordenes/:id`            | `compra.orden.crear` |
+| POST   | `/compras/ordenes/:id/aprobar`    | `compra.orden.aprobar` |
+| POST   | `/compras/ordenes/:id/anular`     | `compra.orden.aprobar` |
+
+Notas de negocio (Fase 2): una OC no se autoriza para proveedor `inactivo`/`bloqueado` (RN-PROV-01). La recepción de mercadería es transaccional, no excede lo ordenado y actualiza la OC a parcial/completado. La factura de proveedor aplica 3-way matching con tolerancia configurable (`tolerancia_matching_pct`, por defecto 2%) y marca `revision_discrepancia` fuera de tolerancia (RN-COM-01); si la factura aprobada es a crédito genera CxP con vencimiento = emisión + días de plazo del proveedor (RN-COM-02).
 
 Respuestas de error comunes: `400` validación, `401` falta `x-usuario-id`, `403` permiso insuficiente, `404` no encontrado, `409` identificador fiscal duplicado.
 

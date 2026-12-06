@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Datos semilla de RBAC (T3 de `Docs/plan_implementacion.md`).
  *
  * Los roles y permisos se siembran por seed; no hay UI de administración en
@@ -8,7 +8,7 @@
  * Los permisos sembrados son los relevantes de la especificación. Los roles
  * reflejan los perfiles nombrados en `Docs/especificaci_n_t_cnica_de_m_dulos_erp.md`
  * (Administrador, Gerencia Financiera, Gerente de Créditos, Tesorería) más los
- * perfiles operativos de ventas y compras de la Fase 1.
+ * perfiles operativos de ventas y compras.
  */
 
 export interface PermisoSeed {
@@ -39,14 +39,16 @@ export const permisos: readonly PermisoSeed[] = [
     codigo: 'compra.requisicion.aprobar',
     descripcion: 'Aprobar o anular requisiciones de compra',
   },
-  { codigo: 'compra.orden.crear', descripcion: 'Crear y editar ?rdenes de compra' },
-  { codigo: 'compra.orden.aprobar', descripcion: 'Aprobar o anular ?rdenes de compra' },
+  { codigo: 'compra.orden.crear', descripcion: 'Crear y editar órdenes de compra' },
+  { codigo: 'compra.orden.aprobar', descripcion: 'Aprobar o anular órdenes de compra' },
+  { codigo: 'compra.recepcion.registrar', descripcion: 'Registrar recepciones de mercadería' },
+  { codigo: 'compra.factura.registrar', descripcion: 'Registrar facturas de proveedor' },
 ];
 
 export const roles: readonly RolSeed[] = [
   {
     nombre: 'Administrador',
-    descripcion: 'Acceso completo a los módulos de Fase 1',
+    descripcion: 'Acceso completo a los módulos implementados',
     permisos: [
       'cliente.crear',
       'cliente.credito.aprobar',
@@ -56,6 +58,8 @@ export const roles: readonly RolSeed[] = [
       'compra.requisicion.aprobar',
       'compra.orden.crear',
       'compra.orden.aprobar',
+      'compra.recepcion.registrar',
+      'compra.factura.registrar',
     ],
   },
   {
@@ -80,8 +84,14 @@ export const roles: readonly RolSeed[] = [
   },
   {
     nombre: 'Compras',
-    descripcion: 'Gestiona proveedores y requisiciones de compra',
-    permisos: ['proveedor.crear', 'compra.requisicion.crear', 'compra.orden.crear'],
+    descripcion: 'Gestiona proveedores y operaciones de compra',
+    permisos: [
+      'proveedor.crear',
+      'compra.requisicion.crear',
+      'compra.orden.crear',
+      'compra.recepcion.registrar',
+      'compra.factura.registrar',
+    ],
   },
 ];
 

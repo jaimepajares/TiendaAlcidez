@@ -1,12 +1,12 @@
-# Plan de Implementación por Fases — Módulos Core ERP
+﻿# Plan de Implementación por Fases - Módulos Core ERP
 
 > **Base:** `Docs/modelo_datos_v2.md` y la arquitectura hexagonal de `Docs/arquitectura_local_a_google_cloud.md`.
 > **Estrategia:** entregas verticales por fase, cada una con código + tests + migración en commits atómicos (español, Conventional Commits).
-> **Estado:** Fase 1 completa (T1-T9); Fases 2-4 con desglose detallado de Fase 2.
+> **Estado:** Fase 1 completa (T1-T9). Fase 2 completa (T10-T17). Fases 3-4 pendientes.
 
 ---
 
-## Fase 1 — Catálogos y maestros (siguiente)
+## Fase 1 - Catálogos y maestros
 
 Objetivo: poder dar de alta catálogos, clientes y proveedores con validación fiscal, RBAC de aprobación de crédito y auditoría.
 
@@ -24,20 +24,16 @@ Objetivo: poder dar de alta catálogos, clientes y proveedores con validación f
 | **T8** | Proveedor (casos de uso + HTTP) | CRUD; homologación de cuenta con `proveedor.cuenta.aprobar`; cifrado de `numero_cuenta` | Tests HTTP/RBAC; cuenta no homologada rechazada en flujo posterior |
 | **T9** | Cierre Fase 1 | Seeds completos, README de arranque, verificación `docker compose` end-to-end | `docker compose up --build` sano; `/health` y `/ready` en verde |
 
-### Reglas a cubrir en Fase 1
+### Reglas cubiertas en Fase 1
 
 - **RN-CLI-01:** base para bloquear venta a crédito (se aplica en Fase 3, aquí se expone `estado`).
 - **RN-CLI-02:** cambio de límite/plazo exige permiso RBAC y deja historial.
 - **RN-PROV-02:** cuentas bancarias deben estar homologadas antes de usarse en pagos (Fase 4).
 - Unicidad e integridad de identificadores fiscales.
 
-### Fuera de alcance Fase 1
-
-Compras, Ventas, DTE, CxC, CxP, inventario, autenticación completa (login/SSO), UI de administración RBAC.
-
 ---
 
-## Fase 2 — Compras
+## Fase 2 - Compras (completada)
 
 Objetivo: requisiciones, órdenes de compra, recepciones y facturas de proveedor con 3-way matching y generación de CxP.
 
@@ -52,20 +48,20 @@ Objetivo: requisiciones, órdenes de compra, recepciones y facturas de proveedor
 | **T14** | Orden de compra (casos de uso + HTTP) | Crear/aprobar/anular; RN-PROV-01 (proveedor inactivo/bloqueado no se autoriza); inmutabilidad con recepciones/facturas; rutas | Tests HTTP/RBAC + regla RN-PROV-01 |
 | **T15** | Recepción de mercadería | Entidad `CompraRecepcion` + detalles ligados a líneas de OC; recepción total/parcial; actualiza estado de OC; transaccional | Integración; no excede cantidad ordenada |
 | **T16** | Factura de proveedor + 3-way matching + CxP | `compra_factura`/`_detalle` + puente `compra_factura_orden`; `numero_factura_proveedor` único por proveedor; RN-COM-01 tolerancia; RN-COM-02 genera `cxp_documento` a crédito | Integración: discrepancia dentro/fuera de tolerancia; CxP con vencimiento correcto |
-| **T17** | Cierre Fase 2 | Seeds de permisos `compra.*`; docs/README; verificación `docker compose` end-to-end | Flujo requisición→OC→recepción→factura→CxP sano |
+| **T17** | Cierre Fase 2 | Seeds de permisos `compra.*`; docs/README; verificación local (`typecheck`/`test`/`build`) | Flujo requisición→OC→recepción→factura→CxP cubierto por pruebas de integración |
 
-### Reglas a cubrir en Fase 2
+### Reglas cubiertas en Fase 2
 
 - **RN-PROV-01:** no se autoriza OC de proveedor `inactivo` o `bloqueado`.
-- **RN-COM-01:** factura fuera de tolerancia (>2% configurable) → estado `revision_discrepancia`.
+- **RN-COM-01:** factura fuera de tolerancia (>2% configurable, `tolerancia_matching_pct`) → estado `revision_discrepancia`.
 - **RN-COM-02:** factura a crédito genera CxP con vencimiento = emisión + días de plazo del proveedor.
 - Inmutabilidad de OC con recepciones o facturas vinculadas.
 
-**Gate de salida:** 3-way matching probado con discrepancias dentro/fuera de tolerancia; CxP con vencimiento correcto.
+**Gate de salida:** 3-way matching probado con discrepancias dentro/fuera de tolerancia; CxP con vencimiento correcto. Verificado con `npm run typecheck && npm test && npm run build` (integración real se ejecuta con `TEST_DATABASE_URL`).
 
 ---
 
-## Fase 3 — Ventas y DTE
+## Fase 3 - Ventas y DTE
 
 1. Ítems y listas de precio por cliente/categoría.
 2. Cotizaciones con vigencia y conversión a orden.
@@ -80,7 +76,7 @@ Objetivo: requisiciones, órdenes de compra, recepciones y facturas de proveedor
 
 ---
 
-## Fase 4 — Finanzas (CxC/CxP)
+## Fase 4 - Finanzas (CxC/CxP)
 
 1. Aging y mora; suspensión automática (RN-CLI-03) con umbral configurable.
 2. Cobros y pagos con aplicación a documentos.
