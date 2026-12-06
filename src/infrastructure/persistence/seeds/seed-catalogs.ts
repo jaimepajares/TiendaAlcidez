@@ -88,5 +88,10 @@ export async function seedCatalogs(db: Database): Promise<void> {
       .insert(schema.impuesto)
       .values([...data.impuestos])
       .onConflictDoNothing();
+
+    await tx
+      .insert(schema.parametroSistema)
+      .values([...data.parametrosSistema])
+      .onConflictDoNothing();
   });
 }

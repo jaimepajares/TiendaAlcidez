@@ -1,0 +1,35 @@
+# Fase 2 - Compras
+
+Objetivo: implementar el flujo de compras (requisición, OC, recepción, factura proveedor, 3-way matching y CxP) en capas de dominio, aplicación, persistencia HTTP y pruebas.
+Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (commits atómicos locales). Runner: `npm run typecheck && npm test && npm run build`.
+
+## Specs
+
+- S1 (T10): Catálogo `item` y tabla `parametro_sistema` con migración; seed de `tolerancia_matching_pct` = `2` (porcentaje). Puerto + repositorio Drizzle + prueba de integración. Aceptación: `db:migrate`/`db:seed` aplican; lectura de ítems y parámetro contra PostgreSQL real.
+- S2 (T11): Requisición de compra (dominio + persistencia). Entidad `CompraRequisicion` + detalles; estados `borrador`→`pendiente_aprobacion`→`aprobado`/`anulado`; migración. Aceptación: integración contra PostgreSQL real.
+- S3 (T12): Casos de uso + HTTP de requisición. Crear/editar/aprobar/anular con permisos `compra.requisicion.crear`/`compra.requisicion.aprobar`; rutas Fastify + Zod. Aceptación: tests HTTP/RBAC.
+- S4 (T13): Orden de compra (dominio + persistencia). Entidad `CompraOrden` + líneas (ítem, cantidad, precio unitario, impuesto, descuento, subtotal); totales con `Money`; migración. Aceptación: integración contra PostgreSQL real.
+- S5 (T14): Casos de uso + HTTP de OC. Crear/aprobar/anular; RN-PROV-01 (proveedor inactivo/bloqueado no se autoriza); inmutabilidad con recepciones/facturas; rutas. Aceptación: tests HTTP/RBAC + regla RN-PROV-01.
+- S6 (T15): Recepción de mercadería. Entidad `CompraRecepcion` + detalles ligados a líneas de OC; recepción total/parcial; actualiza estado de OC; transaccional. Aceptación: integración; no excede cantidad ordenada.
+- S7 (T16): Factura de proveedor + 3-way matching + CxP. `compra_factura`/`_detalle` + puente `compra_factura_orden`; `numero_factura_proveedor` único por proveedor; RN-COM-01 tolerancia; RN-COM-02 genera `cxp_documento` a crédito. Aceptación: integración: discrepancia dentro/fuera de tolerancia; CxP con vencimiento correcto.
+- S8 (T17): Cierre Fase 2. Seeds de permisos `compra.*`; docs/README; verificación `docker compose` end-to-end (typecheck/test/build locales). Aceptación: flujo requisición→OC→recepción→factura→CxP sano.
+
+Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloqueado`. RN-COM-01 factura fuera de tolerancia (>2% configurable, parámetro `tolerancia_matching_pct`) → estado `revision_discrepancia`. RN-COM-02 factura a crédito genera CxP con vencimiento = fecha emisión + días de plazo del proveedor. Inmutabilidad de OC con recepciones o facturas vinculadas.
+
+## Tasks
+
+| ID | S# | Ruta | Estado | Commit | Notas |
+|---|---|---|---|---|---|
+| T10 | S1 | inline | pendiente | - | ítem + parametro_sistema + seed + repo |
+| T11 | S2 | inline | pendiente | - | requisición dominio+persistencia |
+| T12 | S3 | inline | pendiente | - | requisición casos de uso + HTTP |
+| T13 | S4 | inline | pendiente | - | OC dominio+persistencia |
+| T14 | S5 | inline | pendiente | - | OC casos de uso + HTTP + RN-PROV-01 |
+| T15 | S6 | inline | pendiente | - | recepción mercadería |
+| T16 | S7 | inline | pendiente | - | factura proveedor + 3-way + CxP |
+| T17 | S8 | inline | pendiente | - | cierre fase 2 |
+
+## Log
+
+- L1 (2026-12-06, usuario): "continua hasta terminar, siempre commits atomicos y en español"
+- L2 (2026-12-06): Se creó el documento de Fase 2 a partir de `Docs/plan_implementacion.md` (T10-T17). Contexto previo: Fase 1 completada (T1-T9, commit 336a6b7 cierra plan). Se trabajará inline, tarea por tarea, con commits atómicos en español.

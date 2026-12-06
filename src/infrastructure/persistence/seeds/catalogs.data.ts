@@ -427,3 +427,18 @@ export const impuestos: readonly ImpuestoSeed[] = [
     vigenteHasta: null,
   },
 ];
+
+export interface ParametroSistemaSeed {
+  clave: string;
+  valor: string;
+  descripcion: string;
+}
+
+/** Parámetros de sistema (T10). La tolerancia de matching es porcentaje. */
+export const parametrosSistema: readonly ParametroSistemaSeed[] = [
+  {
+    clave: 'tolerancia_matching_pct',
+    valor: '2',
+    descripcion: 'Tolerancia máxima (%) entre OC, recepción y factura para aprobar 3-way matching',
+  },
+];

@@ -73,6 +73,20 @@ export interface ImpuestoRecord {
   vigenteHasta: string | null;
 }
 
+export interface ItemRecord {
+  id: string;
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  activo: boolean;
+}
+
+export interface ParametroSistemaRecord {
+  clave: string;
+  valor: string;
+  descripcion: string | null;
+}
+
 export interface ListCatalogsOptions {
   /** Por defecto los catálogos editables devuelven solo registros activos. */
   includeInactive?: boolean;
@@ -94,4 +108,6 @@ export interface CatalogRepositoryPort {
   listCategoriasCliente(options?: ListCatalogsOptions): Promise<CategoriaClienteRecord[]>;
   listCategoriasProveedor(options?: ListCatalogsOptions): Promise<CategoriaProveedorRecord[]>;
   listImpuestos(): Promise<ImpuestoRecord[]>;
+  listItems(options?: ListCatalogsOptions): Promise<ItemRecord[]>;
+  obtenerParametro(clave: string): Promise<ParametroSistemaRecord | null>;
 }

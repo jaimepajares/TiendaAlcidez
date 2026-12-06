@@ -7,11 +7,13 @@ import type {
   CategoriaProveedorRecord,
   DepartamentoRecord,
   ImpuestoRecord,
+  ItemRecord,
   ListCatalogsOptions,
   ListaPrecioRecord,
   MonedaRecord,
   MunicipioRecord,
   PaisRecord,
+  ParametroSistemaRecord,
   ZonaRecord,
 } from '../../../application/ports/CatalogRepositoryPort';
 import type { TipoImpuesto } from '../../../domain/value-objects/tax';
@@ -69,6 +71,20 @@ const impuestoColumns = {
   incluidoEnPrecio: schema.impuesto.incluidoEnPrecio,
   vigenteDesde: schema.impuesto.vigenteDesde,
   vigenteHasta: schema.impuesto.vigenteHasta,
+};
+
+const itemColumns = {
+  id: schema.item.id,
+  codigo: schema.item.codigo,
+  nombre: schema.item.nombre,
+  descripcion: schema.item.descripcion,
+  activo: schema.item.activo,
+};
+
+const parametroSistemaColumns = {
+  clave: schema.parametroSistema.clave,
+  valor: schema.parametroSistema.valor,
+  descripcion: schema.parametroSistema.descripcion,
 };
 
 /**
@@ -154,5 +170,23 @@ export class DrizzleCatalogRepository implements CatalogRepositoryPort {
       .orderBy(asc(schema.impuesto.codigo));
 
     return rows.map((row) => ({ ...row, tipo: row.tipo as TipoImpuesto }));
+  }
+
+  async listItems(options: ListCatalogsOptions = {}): Promise<ItemRecord[]> {
+    return this.db
+      .select(itemColumns)
+      .from(schema.item)
+      .where(options.includeInactive ? undefined : eq(schema.item.activo, true))
+      .orderBy(asc(schema.item.nombre));
+  }
+
+  async obtenerParametro(clave: string): Promise<ParametroSistemaRecord | null> {
+    const [row] = await this.db
+      .select(parametroSistemaColumns)
+      .from(schema.parametroSistema)
+      .where(eq(schema.parametroSistema.clave, clave))
+      .limit(1);
+
+    return row ?? null;
   }
 }

@@ -36,6 +36,13 @@
       "when": 1796348538916,
       "tag": "0004_glamorous_typhoid_mary",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796574095912,
+      "tag": "0005_item_parametro_sistema",
+      "breakpoints": true
     }
   ]
 }

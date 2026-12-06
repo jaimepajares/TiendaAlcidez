@@ -250,6 +250,44 @@ export const impuesto = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Fase 2 - Catalogos de compras (T10 de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+/**
+ * Item maestro (producto/servicio) usado en lineas de compra.
+ *
+ * Catalogo editable con auditoria; se referencia desde `compra_orden_detalle`.
+ */
+export const item = pgTable(
+  'item',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    codigo: varchar('codigo', { length: 50 }).notNull(),
+    nombre: varchar('nombre', { length: 200 }).notNull(),
+    descripcion: text('descripcion'),
+    activo: boolean('activo').notNull().default(true),
+    ...auditColumns(),
+  },
+  (t) => [
+    unique('item_codigo_uq').on(t.codigo),
+    check('item_nombre_chk', sql`btrim(${t.nombre}) <> ''`),
+  ],
+);
+
+/**
+ * Parametro de sistema clave/valor.
+ *
+ * `clave` es la PK natural. El valor se guarda como texto para soportar
+ * distintos tipos (numerico, booleano, texto) con conversion en el borde.
+ */
+export const parametroSistema = pgTable('parametro_sistema', {
+  clave: varchar('clave', { length: 100 }).primaryKey(),
+  valor: text('valor').notNull(),
+  descripcion: text('descripcion'),
+  ...auditColumns(),
+});
+
+// ---------------------------------------------------------------------------
 // Fase 1 — RBAC mínimo (T3 de `Docs/plan_implementacion.md`)
 // ---------------------------------------------------------------------------
 
