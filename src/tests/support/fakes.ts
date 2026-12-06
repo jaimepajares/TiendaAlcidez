@@ -11,6 +11,8 @@ import type { CompraRequisicionRepositoryPort } from '../../application/ports/Co
 import type { Cliente } from '../../domain/entities/Cliente';
 import type { Proveedor } from '../../domain/entities/Proveedor';
 import type { CompraRequisicion } from '../../domain/entities/CompraRequisicion';
+import type { CompraOrdenRepositoryPort } from '../../application/ports/CompraOrdenRepositoryPort';
+import type { CompraOrden } from '../../domain/entities/CompraOrden';
 
 /**
  * Dobles de prueba compartidos por los tests de casos de uso y HTTP (T6).
@@ -125,4 +127,16 @@ export class FakeCompraRequisicionRepository implements CompraRequisicionReposit
   async listar(): Promise<CompraRequisicion[]> {
     return [...this.items.values()];
   }
+}
+
+
+export class FakeCompraOrdenRepository implements CompraOrdenRepositoryPort {
+  readonly items = new Map<string, CompraOrden>();
+  vinculados = new Set<string>();
+  errorCrear?: unknown;
+  async crear(o: CompraOrden): Promise<CompraOrden> { if (this.errorCrear) throw this.errorCrear; this.items.set(o.id, o); return o; }
+  async actualizar(o: CompraOrden): Promise<CompraOrden> { this.items.set(o.id, o); return o; }
+  async buscarPorId(id: string): Promise<CompraOrden | null> { return this.items.get(id) ?? null; }
+  async listar(): Promise<CompraOrden[]> { return [...this.items.values()]; }
+  async tieneDocumentosVinculados(id: string): Promise<boolean> { return this.vinculados.has(id); }
 }

@@ -8,6 +8,7 @@ import {
   type CompraRequisicionUseCases,
 } from './routes/compra-requisiciones';
 import { registerProveedorRoutes, type ProveedorUseCases } from './routes/proveedores';
+import { registerCompraOrdenRoutes, type CompraOrdenUseCases } from './routes/compra-ordenes';
 
 export interface ServerDependencies {
   config: AppConfig;
@@ -16,6 +17,7 @@ export interface ServerDependencies {
   clientes?: ClienteUseCases;
   proveedores?: ProveedorUseCases;
   compraRequisiciones?: CompraRequisicionUseCases;
+  compraOrdenes?: CompraOrdenUseCases;
 }
 
 /**
@@ -59,6 +61,10 @@ export function buildServer(deps: ServerDependencies): FastifyInstance {
 
   if (deps.compraRequisiciones) {
     registerCompraRequisicionRoutes(app, deps.compraRequisiciones);
+  }
+
+  if (deps.compraOrdenes) {
+    registerCompraOrdenRoutes(app, deps.compraOrdenes);
   }
 
   return app;

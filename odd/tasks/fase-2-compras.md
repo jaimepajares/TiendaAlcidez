@@ -23,8 +23,8 @@ Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloquea
 | T10 | S1 | inline | pendiente | - | ítem + parametro_sistema + seed + repo |
 | T11 | S2 | inline | pendiente | - | requisición dominio+persistencia |
 | T12 | S3 | inline | pendiente | - | requisición casos de uso + HTTP |
-| T13 | S4 | inline | hecho | T13 | OC dominio+persistencia |
-| T14 | S5 | inline | pendiente | - | OC casos de uso + HTTP + RN-PROV-01 |
+| T13 | S4 | inline | hecho | 619e579 | OC dominio+persistencia |
+| T14 | S5 | inline | hecho | T14 | OC casos de uso + HTTP + RN-PROV-01 |
 | T15 | S6 | inline | pendiente | - | recepción mercadería |
 | T16 | S7 | inline | pendiente | - | factura proveedor + 3-way + CxP |
 | T17 | S8 | inline | pendiente | - | cierre fase 2 |
@@ -36,3 +36,4 @@ Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloquea
 - L4 (2026-12-06, T11): Se agreg? entidad CompraRequisicion (estados borrador->pendiente_aprobacion->aprobado/anulado), tablas compra_requisicion/_detalle (migraci?n 0006), puerto y repo Drizzle transaccional. Verificaci?n: typecheck OK, tests 102 passed/22 skipped, build OK.
 - L5 (2026-12-06, T12): Casos de uso de requisici?n (crear/editar/aprobar/anular/obtener/listar) con RBAC compra.requisicion.crear/aprobar, rutas Fastify+Zod y wiring en server/main. Seed RBAC actualizado. Verificaci?n: typecheck OK, tests 109 passed/22 skipped, build OK.
 - L6 (2026-12-06, T13): Entidad CompraOrden con l?neas y totales Money, tablas compra_orden/_detalle (migraci?n 0007), puerto y repo Drizzle. Verificaci?n: typecheck OK, tests 112 passed/23 skipped, build OK.
+- L7 (2026-12-06, T14): Casos de uso/HTTP de OC (crear/editar/aprobar/anular) con RBAC compra.orden.crear/aprobar, RN-PROV-01 y chequeo de inmutabilidad por documentos vinculados. Verificaci?n: typecheck OK, tests 116 passed/23 skipped, build OK.

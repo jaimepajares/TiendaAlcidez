@@ -39,6 +39,8 @@ export const permisos: readonly PermisoSeed[] = [
     codigo: 'compra.requisicion.aprobar',
     descripcion: 'Aprobar o anular requisiciones de compra',
   },
+  { codigo: 'compra.orden.crear', descripcion: 'Crear y editar ?rdenes de compra' },
+  { codigo: 'compra.orden.aprobar', descripcion: 'Aprobar o anular ?rdenes de compra' },
 ];
 
 export const roles: readonly RolSeed[] = [
@@ -52,6 +54,8 @@ export const roles: readonly RolSeed[] = [
       'proveedor.cuenta.aprobar',
       'compra.requisicion.crear',
       'compra.requisicion.aprobar',
+      'compra.orden.crear',
+      'compra.orden.aprobar',
     ],
   },
   {
@@ -77,7 +81,7 @@ export const roles: readonly RolSeed[] = [
   {
     nombre: 'Compras',
     descripcion: 'Gestiona proveedores y requisiciones de compra',
-    permisos: ['proveedor.crear', 'compra.requisicion.crear'],
+    permisos: ['proveedor.crear', 'compra.requisicion.crear', 'compra.orden.crear'],
   },
 ];
 

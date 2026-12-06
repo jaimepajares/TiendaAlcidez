@@ -109,6 +109,11 @@ export class DrizzleCompraOrdenRepository implements CompraOrdenRepositoryPort {
     return rows.map((row) => toDomain(row, por.get(row.id) ?? []));
   }
 
+  async tieneDocumentosVinculados(_id: string): Promise<boolean> {
+    // T15/T16 agregarán recepciones/facturas; mientras no existan, no hay vínculos.
+    return false;
+  }
+
   private async obtener(id: string): Promise<CompraOrden> {
     const o = await this.buscarPorId(id);
     if (!o) throw new Error(`Orden de compra no encontrada: ${id}`);
