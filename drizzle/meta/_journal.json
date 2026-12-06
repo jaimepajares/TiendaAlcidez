@@ -43,6 +43,13 @@
       "when": 1796574095912,
       "tag": "0005_item_parametro_sistema",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796574467986,
+      "tag": "0006_compra_requisicion",
+      "breakpoints": true
     }
   ]
 }

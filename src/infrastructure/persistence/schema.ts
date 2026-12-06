@@ -288,6 +288,46 @@ export const parametroSistema = pgTable('parametro_sistema', {
 });
 
 // ---------------------------------------------------------------------------
+// Fase 2 �?" Requisiciones de compra (T11 de `Docs/plan_implementacion.md`)
+// ---------------------------------------------------------------------------
+
+/** Encabezado de requisici��n de compra. */
+export const compraRequisicion = pgTable(
+  'compra_requisicion',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    fecha: date('fecha', { mode: 'string' }).notNull(),
+    estado: estadoDocumentoEnum('estado').notNull().default('borrador'),
+    observaciones: text('observaciones'),
+    ...auditColumns(),
+  },
+  (t) => [
+    index('compra_requisicion_estado_idx').on(t.estado),
+    index('compra_requisicion_fecha_idx').on(t.fecha),
+  ],
+);
+
+/** Detalle/l��nea de requisici��n de compra. */
+export const compraRequisicionDetalle = pgTable(
+  'compra_requisicion_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    requisicionId: uuid('requisicion_id')
+      .notNull()
+      .references(() => compraRequisicion.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => item.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cantidad: numeric('cantidad', { precision: 14, scale: 4 }).notNull(),
+    observaciones: text('observaciones'),
+  },
+  (t) => [
+    index('compra_requisicion_detalle_req_idx').on(t.requisicionId),
+    check('compra_requisicion_detalle_cantidad_chk', sql`${t.cantidad} > 0`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Fase 1 — RBAC mínimo (T3 de `Docs/plan_implementacion.md`)
 // ---------------------------------------------------------------------------
 
