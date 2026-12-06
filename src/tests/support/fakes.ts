@@ -7,8 +7,10 @@ import type {
 import type { ClienteRepositoryPort } from '../../application/ports/ClienteRepositoryPort';
 import type { PermissionRepositoryPort } from '../../application/ports/PermissionRepositoryPort';
 import type { ProveedorRepositoryPort } from '../../application/ports/ProveedorRepositoryPort';
+import type { CompraRequisicionRepositoryPort } from '../../application/ports/CompraRequisicionRepositoryPort';
 import type { Cliente } from '../../domain/entities/Cliente';
 import type { Proveedor } from '../../domain/entities/Proveedor';
+import type { CompraRequisicion } from '../../domain/entities/CompraRequisicion';
 
 /**
  * Dobles de prueba compartidos por los tests de casos de uso y HTTP (T6).
@@ -97,5 +99,30 @@ export class FakePermissionRepository implements PermissionRepositoryPort {
 
   async listPermissionCodesForUser(): Promise<string[]> {
     return [...this.granted];
+  }
+}
+
+
+export class FakeCompraRequisicionRepository implements CompraRequisicionRepositoryPort {
+  readonly items = new Map<string, CompraRequisicion>();
+  errorCrear?: unknown;
+
+  async crear(req: CompraRequisicion): Promise<CompraRequisicion> {
+    if (this.errorCrear) throw this.errorCrear;
+    this.items.set(req.id, req);
+    return req;
+  }
+
+  async actualizar(req: CompraRequisicion): Promise<CompraRequisicion> {
+    this.items.set(req.id, req);
+    return req;
+  }
+
+  async buscarPorId(id: string): Promise<CompraRequisicion | null> {
+    return this.items.get(id) ?? null;
+  }
+
+  async listar(): Promise<CompraRequisicion[]> {
+    return [...this.items.values()];
   }
 }

@@ -34,6 +34,11 @@ export const permisos: readonly PermisoSeed[] = [
     codigo: 'proveedor.cuenta.aprobar',
     descripcion: 'Homologar cuentas bancarias de proveedores',
   },
+  { codigo: 'compra.requisicion.crear', descripcion: 'Crear y editar requisiciones de compra' },
+  {
+    codigo: 'compra.requisicion.aprobar',
+    descripcion: 'Aprobar o anular requisiciones de compra',
+  },
 ];
 
 export const roles: readonly RolSeed[] = [
@@ -45,6 +50,8 @@ export const roles: readonly RolSeed[] = [
       'cliente.credito.aprobar',
       'proveedor.crear',
       'proveedor.cuenta.aprobar',
+      'compra.requisicion.crear',
+      'compra.requisicion.aprobar',
     ],
   },
   {
@@ -69,8 +76,8 @@ export const roles: readonly RolSeed[] = [
   },
   {
     nombre: 'Compras',
-    descripcion: 'Gestiona proveedores',
-    permisos: ['proveedor.crear'],
+    descripcion: 'Gestiona proveedores y requisiciones de compra',
+    permisos: ['proveedor.crear', 'compra.requisicion.crear'],
   },
 ];
 

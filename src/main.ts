@@ -10,6 +10,12 @@ import { CrearProveedor } from './application/use-cases/proveedor/CrearProveedor
 import { HomologarCuentaProveedor } from './application/use-cases/proveedor/HomologarCuentaProveedor';
 import { ListarProveedores } from './application/use-cases/proveedor/ListarProveedores';
 import { ObtenerProveedor } from './application/use-cases/proveedor/ObtenerProveedor';
+import { ActualizarCompraRequisicion } from './application/use-cases/compra-requisicion/ActualizarCompraRequisicion';
+import { AnularCompraRequisicion } from './application/use-cases/compra-requisicion/AnularCompraRequisicion';
+import { AprobarCompraRequisicion } from './application/use-cases/compra-requisicion/AprobarCompraRequisicion';
+import { CrearCompraRequisicion } from './application/use-cases/compra-requisicion/CrearCompraRequisicion';
+import { ListarCompraRequisiciones } from './application/use-cases/compra-requisicion/ListarCompraRequisiciones';
+import { ObtenerCompraRequisicion } from './application/use-cases/compra-requisicion/ObtenerCompraRequisicion';
 import { loadConfig } from './infrastructure/config/env';
 import { loadEnv } from './infrastructure/config/load-env';
 import { createCrypto } from './infrastructure/crypto/crypto.factory';
@@ -18,6 +24,7 @@ import { DrizzleAuditRepository } from './infrastructure/persistence/repositorie
 import { DrizzleClienteRepository } from './infrastructure/persistence/repositories/DrizzleClienteRepository';
 import { DrizzlePermissionRepository } from './infrastructure/persistence/repositories/DrizzlePermissionRepository';
 import { DrizzleProveedorRepository } from './infrastructure/persistence/repositories/DrizzleProveedorRepository';
+import { DrizzleCompraRequisicionRepository } from './infrastructure/persistence/repositories/DrizzleCompraRequisicionRepository';
 import { createFileStorage } from './infrastructure/storage/storage.factory';
 import { buildServer } from './interfaces/http/server';
 
@@ -41,6 +48,7 @@ async function main(): Promise<void> {
 
   const clienteRepository = new DrizzleClienteRepository(db);
   const proveedorRepository = new DrizzleProveedorRepository(db, createCrypto(config));
+  const compraRequisicionRepository = new DrizzleCompraRequisicionRepository(db);
   const auditRepository = new DrizzleAuditRepository(db);
   const permissionGuard = new PermissionGuard(new DrizzlePermissionRepository(db));
 
@@ -64,7 +72,24 @@ async function main(): Promise<void> {
     listar: new ListarProveedores(proveedorRepository),
   };
 
-  const app = buildServer({ config, health, storage, clientes, proveedores });
+  const compraRequisiciones = {
+    crear: new CrearCompraRequisicion(compraRequisicionRepository, auditRepository, permissionGuard),
+    actualizar: new ActualizarCompraRequisicion(
+      compraRequisicionRepository,
+      auditRepository,
+      permissionGuard,
+    ),
+    aprobar: new AprobarCompraRequisicion(
+      compraRequisicionRepository,
+      auditRepository,
+      permissionGuard,
+    ),
+    anular: new AnularCompraRequisicion(compraRequisicionRepository, auditRepository, permissionGuard),
+    obtener: new ObtenerCompraRequisicion(compraRequisicionRepository),
+    listar: new ListarCompraRequisiciones(compraRequisicionRepository),
+  };
+
+  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones });
 
   let shuttingDown = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {

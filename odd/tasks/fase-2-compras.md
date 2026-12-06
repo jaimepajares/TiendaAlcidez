@@ -34,3 +34,4 @@ Reglas de negocio: RN-PROV-01 no autorizar OC de proveedor `inactivo` o `bloquea
 - L1 (2026-12-06, usuario): "continua hasta terminar, siempre commits atomicos y en español"
 - L2 (2026-12-06): Se creó el documento de Fase 2 a partir de `Docs/plan_implementacion.md` (T10-T17). Contexto previo: Fase 1 completada (T1-T9, commit 336a6b7 cierra plan). Se trabajará inline, tarea por tarea, con commits atómicos en español.
 - L4 (2026-12-06, T11): Se agreg? entidad CompraRequisicion (estados borrador->pendiente_aprobacion->aprobado/anulado), tablas compra_requisicion/_detalle (migraci?n 0006), puerto y repo Drizzle transaccional. Verificaci?n: typecheck OK, tests 102 passed/22 skipped, build OK.
+- L5 (2026-12-06, T12): Casos de uso de requisici?n (crear/editar/aprobar/anular/obtener/listar) con RBAC compra.requisicion.crear/aprobar, rutas Fastify+Zod y wiring en server/main. Seed RBAC actualizado. Verificaci?n: typecheck OK, tests 109 passed/22 skipped, build OK.
