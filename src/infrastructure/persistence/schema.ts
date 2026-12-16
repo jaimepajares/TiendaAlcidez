@@ -593,6 +593,58 @@ export const ventaCotizacionDetalle = pgTable(
   (t) => [index('venta_cotizacion_detalle_cotizacion_idx').on(t.cotizacionId), check('venta_cotizacion_detalle_cantidad_chk', sql`${t.cantidad} > 0`)],
 );
 
+export const ventaOrden = pgTable(
+  'venta_orden',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clienteId: uuid('cliente_id').notNull().references(() => cliente.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cotizacionId: uuid('cotizacion_id').references(() => ventaCotizacion.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+    fecha: date('fecha', { mode: 'string' }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 }).notNull().references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    tipoPago: tipoPagoEnum('tipo_pago').notNull().default('contado'),
+    estado: varchar('estado', { length: 30 }).notNull().default('borrador'),
+    observaciones: text('observaciones'),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoTotal: numeric('impuesto_total', { precision: 14, scale: 2 }).notNull().default('0'),
+    total: numeric('total', { precision: 14, scale: 2 }).notNull().default('0'),
+    ...auditColumns(),
+  },
+  (t) => [index('venta_orden_cliente_idx').on(t.clienteId), index('venta_orden_estado_idx').on(t.estado)],
+);
+
+export const ventaOrdenDetalle = pgTable(
+  'venta_orden_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ordenId: uuid('orden_id').notNull().references(() => ventaOrden.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    itemId: uuid('item_id').notNull().references(() => item.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cantidad: numeric('cantidad', { precision: 14, scale: 4 }).notNull(),
+    precioUnitario: numeric('precio_unitario', { precision: 14, scale: 4 }).notNull(),
+    descuento: numeric('descuento', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoId: uuid('impuesto_id').references(() => impuesto.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [index('venta_orden_detalle_orden_idx').on(t.ordenId), check('venta_orden_detalle_cantidad_chk', sql`${t.cantidad} > 0`)],
+);
+
+/** CxC documento mínimo (se genera al facturar a crédito, RN-VEN-02). */
+export const cxcDocumento = pgTable(
+  'cxc_documento',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clienteId: uuid('cliente_id').notNull().references(() => cliente.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    facturaId: uuid('factura_id'), // FK se agrega cuando exista venta_factura (T21)
+    fechaEmision: date('fecha_emision', { mode: 'string' }).notNull(),
+    fechaVencimiento: date('fecha_vencimiento', { mode: 'string' }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 }).notNull().references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    montoTotal: numeric('monto_total', { precision: 14, scale: 2 }).notNull(),
+    saldoPendiente: numeric('saldo_pendiente', { precision: 14, scale: 2 }).notNull(),
+    estado: varchar('estado', { length: 20 }).notNull().default('pendiente'),
+    ...auditColumns(),
+  },
+  (t) => [index('cxc_documento_cliente_idx').on(t.clienteId), index('cxc_documento_estado_idx').on(t.estado)],
+);
+
 // ---------------------------------------------------------------------------
 // Fase 1 — RBAC mínimo (T3 de `Docs/plan_implementacion.md`)
 // ---------------------------------------------------------------------------

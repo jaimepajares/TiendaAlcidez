@@ -18,8 +18,8 @@ Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (comm
 | ID | S# | Ruta | Estado | Commit | Notas |
 |---|---|---|---|---|---|
 | T18 | S1 | inline | hecho | f4060ff | lista_precio_detalle |
-| T19 | S2 | inline | hecho | - | cotización |
-| T20 | S3 | inline | pendiente | - | orden venta + RN-VEN-01 |
+| T19 | S2 | inline | hecho | 6bcd298 | cotización |
+| T20 | S3 | inline | hecho | - | orden venta + RN-VEN-01 |
 | T21 | S4 | inline | pendiente | - | correlativo atómico + factura |
 | T22 | S5 | inline | pendiente | - | CxC + notas |
 | T23 | S6 | inline | pendiente | - | DTE port/noop |
@@ -33,3 +33,5 @@ Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (comm
 - L3 (2026-12-06, T18): lista_precio_detalle (schema+repo+upsert) con migración 0010 e integración. Verificación: typecheck OK, tests 116 passed/28 skipped, build OK.
 
 - L4 (2026-12-06, T19): Cotización de venta (dominio+persistencia) con vigencia y transición a convertida. Migración 0011 e integración. Verificación: typecheck OK, tests 116 passed/29 skipped, build OK.
+
+- L5 (2026-12-06, T20): Orden de venta + CxC mínima + validación RN-VEN-01 (exposición = saldo CxC pendiente + órdenes confirmadas no facturadas; excedente exige permiso venta.credito.aprobar). Migración 0012 e integración. Verificación: typecheck OK, tests 116 passed/31 skipped, build OK.
