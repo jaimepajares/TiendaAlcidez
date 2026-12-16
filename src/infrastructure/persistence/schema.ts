@@ -778,6 +778,27 @@ export const ventaNotaDebitoDetalle = pgTable(
   (t) => [index('venta_nota_debito_detalle_nota_idx').on(t.notaId)],
 );
 
+/** Registro de transmisión DTE (T23). */
+export const dteTransmision = pgTable(
+  'dte_transmision',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    documentoTipo: varchar('documento_tipo', { length: 30 }).notNull(),
+    documentoId: uuid('documento_id').notNull(),
+    estado: estadoTransmisionDteEnum('estado').notNull().default('pendiente'),
+    intentos: integer('intentos').notNull().default(0),
+    ultimoError: text('ultimo_error'),
+    codigoGeneracion: varchar('codigo_generacion', { length: 100 }),
+    selloRecibido: varchar('sello_recibido', { length: 100 }),
+    respuesta: jsonb('respuesta'),
+    ...auditColumns(),
+  },
+  (t) => [
+    index('dte_transmision_documento_idx').on(t.documentoTipo, t.documentoId),
+    index('dte_transmision_estado_idx').on(t.estado),
+  ],
+);
+
 /** CxC documento mínimo (se genera al facturar a crédito, RN-VEN-02). */
 export const cxcDocumento = pgTable(
   'cxc_documento',

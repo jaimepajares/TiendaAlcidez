@@ -21,8 +21,8 @@ Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (comm
 | T19 | S2 | inline | hecho | 6bcd298 | cotización |
 | T20 | S3 | inline | hecho | a31abcd | orden venta + RN-VEN-01 |
 | T21 | S4 | inline | hecho | d7268ab | correlativo atómico + factura |
-| T22 | S5 | inline | hecho | - | CxC + notas |
-| T23 | S6 | inline | pendiente | - | DTE port/noop |
+| T22 | S5 | inline | hecho | 68b6ee6 | CxC + notas |
+| T23 | S6 | inline | hecho | - | DTE port/noop |
 | T24 | S7 | inline | pendiente | - | cierre fase 3 |
 
 ## Log
@@ -39,3 +39,5 @@ Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (comm
 - L6 (2026-12-06, T21): Serie/correlativo fiscal atómico (UPDATE...RETURNING) + factura venta CF/CCF inmutable (emitida/anulada, sin borrado). Migración 0013 e integración (concurrencia/agotamiento/anulación). Verificación: typecheck OK, tests 116 passed/34 skipped, build OK.
 
 - L7 (2026-12-06, T22): Factura a crédito genera CxC (RN-VEN-02) en la misma transacción; notas crédito/débito referencian factura con correlativo atómico. Migración 0014 e integración. Verificación: typecheck OK, tests 116 passed/36 skipped, build OK.
+
+- L8 (2026-12-06, T23): DtePort + adaptador noop + tabla dte_transmision (pendiente/enviado/aceptado/rechazado/contingencia). Migración 0015 y test unitario. Verificación: typecheck OK, tests 117 passed/36 skipped, build OK.
