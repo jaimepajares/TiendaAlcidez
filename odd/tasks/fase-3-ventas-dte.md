@@ -20,8 +20,8 @@ Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (comm
 | T18 | S1 | inline | hecho | f4060ff | lista_precio_detalle |
 | T19 | S2 | inline | hecho | 6bcd298 | cotización |
 | T20 | S3 | inline | hecho | a31abcd | orden venta + RN-VEN-01 |
-| T21 | S4 | inline | hecho | - | correlativo atómico + factura |
-| T22 | S5 | inline | pendiente | - | CxC + notas |
+| T21 | S4 | inline | hecho | d7268ab | correlativo atómico + factura |
+| T22 | S5 | inline | hecho | - | CxC + notas |
 | T23 | S6 | inline | pendiente | - | DTE port/noop |
 | T24 | S7 | inline | pendiente | - | cierre fase 3 |
 
@@ -37,3 +37,5 @@ Rama: `main` (trabajo local; sin push). Estrategia de entrega: `single-pr` (comm
 - L5 (2026-12-06, T20): Orden de venta + CxC mínima + validación RN-VEN-01 (exposición = saldo CxC pendiente + órdenes confirmadas no facturadas; excedente exige permiso venta.credito.aprobar). Migración 0012 e integración. Verificación: typecheck OK, tests 116 passed/31 skipped, build OK.
 
 - L6 (2026-12-06, T21): Serie/correlativo fiscal atómico (UPDATE...RETURNING) + factura venta CF/CCF inmutable (emitida/anulada, sin borrado). Migración 0013 e integración (concurrencia/agotamiento/anulación). Verificación: typecheck OK, tests 116 passed/34 skipped, build OK.
+
+- L7 (2026-12-06, T22): Factura a crédito genera CxC (RN-VEN-02) en la misma transacción; notas crédito/débito referencian factura con correlativo atómico. Migración 0014 e integración. Verificación: typecheck OK, tests 116 passed/36 skipped, build OK.

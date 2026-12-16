@@ -70,6 +70,8 @@ export const estadoTransmisionDteEnum = pgEnum('estado_transmision_dte', [
 export const tipoDteVentaEnum = pgEnum('tipo_dte_venta', [
   'consumidor_final',
   'ccf',
+  'nota_credito',
+  'nota_debito',
 ]);
 
 /**
@@ -696,6 +698,84 @@ export const ventaFacturaDetalle = pgTable(
     index('venta_factura_detalle_factura_idx').on(t.facturaId),
     check('venta_factura_detalle_cantidad_chk', sql`${t.cantidad} > 0`),
   ],
+);
+
+/** Nota de crédito de venta: referencia obligatoria a factura (T22). */
+export const ventaNotaCredito = pgTable(
+  'venta_nota_credito',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clienteId: uuid('cliente_id').notNull().references(() => cliente.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    facturaId: uuid('factura_id').notNull().references(() => ventaFactura.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    serieId: uuid('serie_id').notNull().references(() => ventaSerie.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    numeroCorrelativo: integer('numero_correlativo').notNull(),
+    numeroControl: varchar('numero_control', { length: 50 }).notNull(),
+    fechaEmision: date('fecha_emision', { mode: 'string' }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 }).notNull().references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    estado: varchar('estado', { length: 20 }).notNull().default('emitida'),
+    motivo: text('motivo'),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoTotal: numeric('impuesto_total', { precision: 14, scale: 2 }).notNull().default('0'),
+    total: numeric('total', { precision: 14, scale: 2 }).notNull().default('0'),
+    ...auditColumns(),
+  },
+  (t) => [
+    unique('venta_nota_credito_serie_correlativo_uq').on(t.serieId, t.numeroCorrelativo),
+    index('venta_nota_credito_factura_idx').on(t.facturaId),
+  ],
+);
+
+export const ventaNotaCreditoDetalle = pgTable(
+  'venta_nota_credito_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    notaId: uuid('nota_id').notNull().references(() => ventaNotaCredito.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    itemId: uuid('item_id').notNull().references(() => item.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cantidad: numeric('cantidad', { precision: 14, scale: 4 }).notNull(),
+    precioUnitario: numeric('precio_unitario', { precision: 14, scale: 4 }).notNull(),
+    descuento: numeric('descuento', { precision: 14, scale: 2 }).notNull().default('0'),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [index('venta_nota_credito_detalle_nota_idx').on(t.notaId)],
+);
+
+/** Nota de débito de venta: referencia obligatoria a factura (T22). */
+export const ventaNotaDebito = pgTable(
+  'venta_nota_debito',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clienteId: uuid('cliente_id').notNull().references(() => cliente.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    facturaId: uuid('factura_id').notNull().references(() => ventaFactura.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    serieId: uuid('serie_id').notNull().references(() => ventaSerie.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    numeroCorrelativo: integer('numero_correlativo').notNull(),
+    numeroControl: varchar('numero_control', { length: 50 }).notNull(),
+    fechaEmision: date('fecha_emision', { mode: 'string' }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 }).notNull().references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    estado: varchar('estado', { length: 20 }).notNull().default('emitida'),
+    motivo: text('motivo'),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoTotal: numeric('impuesto_total', { precision: 14, scale: 2 }).notNull().default('0'),
+    total: numeric('total', { precision: 14, scale: 2 }).notNull().default('0'),
+    ...auditColumns(),
+  },
+  (t) => [
+    unique('venta_nota_debito_serie_correlativo_uq').on(t.serieId, t.numeroCorrelativo),
+    index('venta_nota_debito_factura_idx').on(t.facturaId),
+  ],
+);
+
+export const ventaNotaDebitoDetalle = pgTable(
+  'venta_nota_debito_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    notaId: uuid('nota_id').notNull().references(() => ventaNotaDebito.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    itemId: uuid('item_id').notNull().references(() => item.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cantidad: numeric('cantidad', { precision: 14, scale: 4 }).notNull(),
+    precioUnitario: numeric('precio_unitario', { precision: 14, scale: 4 }).notNull(),
+    descuento: numeric('descuento', { precision: 14, scale: 2 }).notNull().default('0'),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [index('venta_nota_debito_detalle_nota_idx').on(t.notaId)],
 );
 
 /** CxC documento mínimo (se genera al facturar a crédito, RN-VEN-02). */

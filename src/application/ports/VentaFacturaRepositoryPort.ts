@@ -1,4 +1,4 @@
-﻿import type { TipoDteVenta, VentaFactura } from '../../domain/entities/VentaFactura';
+﻿import type { TipoDteVenta, TipoFacturaVenta, VentaFactura } from '../../domain/entities/VentaFactura';
 
 export interface VentaSerieRecord {
   id: string; tipoDte: TipoDteVenta; serie: string; correlativoActual: number; correlativoDesde: number; correlativoHasta: number; activa: boolean;
@@ -9,9 +9,11 @@ export interface CrearVentaSerieInput {
 }
 
 export interface EmitirVentaFacturaInput {
-  clienteId: string; ordenId?: string | null; serieId: string; tipoDte: TipoDteVenta; fechaEmision: string; monedaCodigo?: string;
+  clienteId: string; ordenId?: string | null; serieId: string; tipoDte: TipoFacturaVenta; fechaEmision: string; monedaCodigo?: string;
   tipoPago?: 'contado' | 'credito'; observaciones?: string | null;
   detalles: { itemId: string; cantidad: string; precioUnitario: string; descuento?: string; impuestoId?: string | null }[];
+  /** Requerido cuando tipoPago=credito (RN-VEN-02). */
+  fechaVencimientoCredito?: string | null;
   actorId?: string | null;
 }
 

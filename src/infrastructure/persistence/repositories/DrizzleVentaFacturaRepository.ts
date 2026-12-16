@@ -1,7 +1,7 @@
 ﻿import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { CrearVentaSerieInput, EmitirVentaFacturaInput, VentaFacturaRepositoryPort, VentaSerieRecord } from '../../../application/ports/VentaFacturaRepositoryPort';
-import { VentaFactura, type TipoDteVenta } from '../../../domain/entities/VentaFactura';
+import { VentaFactura, type TipoDteVenta, type TipoFacturaVenta } from '../../../domain/entities/VentaFactura';
 import * as schema from '../schema';
 
 type Database = PostgresJsDatabase<typeof schema>;
@@ -15,7 +15,7 @@ function toDomain(row: Row, detalles: Det[]): VentaFactura {
     clienteId: row.clienteId,
     ordenId: row.ordenId,
     serieId: row.serieId,
-    tipoDte: row.tipoDte as TipoDteVenta,
+    tipoDte: row.tipoDte as TipoFacturaVenta,
     numeroCorrelativo: row.numeroCorrelativo,
     numeroControl: row.numeroControl,
     fechaEmision: row.fechaEmision,
@@ -130,6 +130,24 @@ export class DrizzleVentaFacturaRepository implements VentaFacturaRepositoryPort
           impuestoId: d.impuestoId,
           subtotal: d.subtotal,
         })));
+      }
+
+      // RN-VEN-02: factura a crédito genera CxC automáticamente.
+      if (entidad.tipoPago === 'credito') {
+        const fechaVencimiento = input.fechaVencimientoCredito?.trim();
+        if (!fechaVencimiento) throw new Error('La factura a crédito requiere fecha de vencimiento para CxC');
+        await tx.insert(schema.cxcDocumento).values({
+          clienteId: entidad.clienteId,
+          facturaId: entidad.id,
+          fechaEmision: entidad.fechaEmision,
+          fechaVencimiento,
+          monedaCodigo: entidad.monedaCodigo,
+          montoTotal: entidad.total.toDecimalString(),
+          saldoPendiente: entidad.total.toDecimalString(),
+          estado: 'pendiente',
+          createdBy: input.actorId ?? null,
+          updatedBy: input.actorId ?? null,
+        });
       }
       return entidad;
     });

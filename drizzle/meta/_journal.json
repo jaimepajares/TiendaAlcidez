@@ -99,6 +99,13 @@
       "when": 1797461284382,
       "tag": "0013_venta_factura_serie",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797461519147,
+      "tag": "0014_venta_notas_cxc",
+      "breakpoints": true
     }
   ]
 }
