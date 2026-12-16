@@ -2,7 +2,7 @@
 
 Backend del ERP de TiendaAlcidez: API HTTP con Fastify + Drizzle ORM sobre PostgreSQL, con arquitectura hexagonal (dominio, aplicación, infraestructura e interfaces).
 
-Estado actual: **Fase 3 - Ventas y DTE (base) completada** (Fase 1-2 + lista de precios por ítem, cotización, orden de venta con RN-VEN-01, factura CF/CCF con correlativo atómico, CxC por factura a crédito RN-VEN-02, notas crédito/débito y puerto DTE noop). Ver `Docs/plan_implementacion.md` para el plan por fases.
+Estado actual: **Fase 4 - Finanzas completada** (Fase 1-3 + aging/mora con suspensión automática RN-CLI-03, cobros CxC con aplicación, pagos CxP con validación de cuenta homologada RN-PROV-02, consultas de aging CxC y CxP pendientes). Ver `Docs/plan_implementacion.md` para el plan por fases.
 
 ## Requisitos
 

@@ -48,6 +48,10 @@ export const permisos: readonly PermisoSeed[] = [
   { codigo: 'venta.emitir', descripcion: 'Emitir facturas de venta' },
   { codigo: 'venta.anular', descripcion: 'Anular documentos de venta' },
   { codigo: 'venta.nota', descripcion: 'Emitir notas de crédito y débito de venta' },
+  { codigo: 'finanzas.cobro.registrar', descripcion: 'Registrar cobros de CxC' },
+  { codigo: 'finanzas.pago.registrar', descripcion: 'Registrar pagos de CxP' },
+  { codigo: 'finanzas.mora.evaluar', descripcion: 'Evaluar mora y suspensión automática de crédito' },
+  { codigo: 'finanzas.reporte.ver', descripcion: 'Ver reportes de aging y pendientes de CxC/CxP' },
 ];
 
 export const roles: readonly RolSeed[] = [
@@ -70,12 +74,16 @@ export const roles: readonly RolSeed[] = [
       'venta.emitir',
       'venta.anular',
       'venta.nota',
+      'finanzas.cobro.registrar',
+      'finanzas.pago.registrar',
+      'finanzas.mora.evaluar',
+      'finanzas.reporte.ver',
     ],
   },
   {
     nombre: 'Gerencia Financiera',
-    descripcion: 'Aprueba cambios de crédito de clientes (RN-CLI-02)',
-    permisos: ['cliente.credito.aprobar'],
+    descripcion: 'Aprueba cambios de crédito de clientes (RN-CLI-02) y gestiona finanzas',
+    permisos: ['cliente.credito.aprobar', 'finanzas.cobro.registrar', 'finanzas.pago.registrar', 'finanzas.mora.evaluar', 'finanzas.reporte.ver'],
   },
   {
     nombre: 'Gerente de Créditos',
@@ -84,8 +92,8 @@ export const roles: readonly RolSeed[] = [
   },
   {
     nombre: 'Tesorería',
-    descripcion: 'Homologa cuentas bancarias de proveedores',
-    permisos: ['proveedor.cuenta.aprobar'],
+    descripcion: 'Homologa cuentas bancarias de proveedores y registra pagos/cobros',
+    permisos: ['proveedor.cuenta.aprobar', 'finanzas.cobro.registrar', 'finanzas.pago.registrar', 'finanzas.reporte.ver'],
   },
   {
     nombre: 'Ventas',

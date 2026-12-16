@@ -16,8 +16,8 @@ Rama: `main` (local; sin push). Entrega: `single-pr` (commits atómicos locales)
 |---|---|---|---|---|---|
 | T25 | S1 | inline | hecho | 9631952 | aging + RN-CLI-03 |
 | T26 | S2 | inline | hecho | abbd930 | cobros CxC |
-| T27 | S3 | inline | hecho | - | pagos CxP + RN-PROV-02 |
-| T28 | S4 | inline | pendiente | - | reportes + cierre |
+| T27 | S3 | inline | hecho | 91c6ec6 | pagos CxP + RN-PROV-02 |
+| T28 | S4 | inline | hecho | 4c683cd | reportes + cierre |
 
 ## Log
 
@@ -32,3 +32,6 @@ Rama: `main` (local; sin push). Entrega: `single-pr` (commits atómicos locales)
 - L4 (2026-12-16, T26): Cobro CxC con aplicación a documento (saldo parcial/pagado). Use case + integración. Verificación: typecheck OK, tests 117 passed/40 skipped, build OK.
 
 - L5 (2026-12-16, T27): Pago CxP con aplicación y validación RN-PROV-02 (transferencia solo a cuenta homologada del proveedor). Use case + integración. Verificación: typecheck OK, tests 117 passed/42 skipped, build OK.
+
+- L6 (2026-12-16, T28): Consultas aging CxC/CxP pendientes, permisos finanzas, README/plan actualizados (Fase 4 completada). Verificación final: typecheck OK, tests 117 passed/43 skipped, build OK.
+

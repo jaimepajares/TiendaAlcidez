@@ -2,7 +2,7 @@
 
 > **Base:** `Docs/modelo_datos_v2.md` y la arquitectura hexagonal de `Docs/arquitectura_local_a_google_cloud.md`.
 > **Estrategia:** entregas verticales por fase, cada una con código + tests + migración en commits atómicos (español, Conventional Commits).
-> **Estado:** Fase 1 completa (T1-T9). Fase 2 completa (T10-T17). Fase 3 completa (T18-T24). Fase 4 pendiente.
+> **Estado:** Fase 1 completa (T1-T9). Fase 2 completa (T10-T17). Fase 3 completa (T18-T24). Fase 4 completa (T25-T28).
 
 ---
 
@@ -87,12 +87,25 @@ Objetivo: cotizaciones, órdenes de venta con validación de crédito, facturaci
 
 ---
 
-## Fase 4 - Finanzas (CxC/CxP)
+## Fase 4 - Finanzas (CxC/CxP) (completada)
 
-1. Aging y mora; suspensión automática (RN-CLI-03) con umbral configurable.
-2. Cobros y pagos con aplicación a documentos.
-3. Transferencias restringidas a cuentas homologadas (RN-PROV-02).
-4. Conciliación y reportes.
+Objetivo: control de mora/suspensión de crédito, cobros/pagos aplicados a documentos y consultas de pendientes.
+
+### Tareas
+
+| ID | Tarea | Entregables | Aceptación |
+| :--- | :--- | :--- | :--- |
+| **T25** | Aging + RN-CLI-03 | `EvaluarMoraCxc` + repositorio finanzas + tablas cobro/pago (migración 0016) + parámetro `dias_mora_suspension_credito` | Integración: CxC vencida suspende cliente y registra auditoría; umbral configurable |
+| **T26** | Cobros CxC | `RegistrarCobroCxc` + aplicación a documento | Integración: saldo parcial/pagado y rechazo por exceso |
+| **T27** | Pagos CxP + RN-PROV-02 | `RegistrarPagoCxp` + validación de cuenta homologada | Integración: transferencia solo a cuenta homologada del proveedor; rechazos |
+| **T28** | Reportes + cierre | `ConsultarAgingCxc`/`ConsultarCxpPendientes` + permisos finanzas + README/plan | `typecheck`/`test`/`build` en verde |
+
+### Reglas cubiertas en Fase 4
+
+- **RN-CLI-03:** CxC vencida dispara evaluación y suspensión automática de crédito (umbral configurable).
+- **RN-PROV-02:** transferencia solo a cuenta bancaria homologada del proveedor.
+
+**Gate de salida:** aging y suspensión aplicados; cobros/pagos actualizan saldos; transferencia no homologada rechazada. Verificado con `npm run typecheck && npm test && npm run build`.
 
 ---
 
