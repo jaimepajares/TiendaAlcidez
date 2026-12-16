@@ -441,4 +441,9 @@ export const parametrosSistema: readonly ParametroSistemaSeed[] = [
     valor: '2',
     descripcion: 'Tolerancia máxima (%) entre OC, recepción y factura para aprobar 3-way matching',
   },
+  {
+    clave: 'dias_mora_suspension_credito',
+    valor: '30',
+    descripcion: 'Días de mora para evaluar suspensión automática de crédito (RN-CLI-03)',
+  },
 ];

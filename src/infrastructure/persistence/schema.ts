@@ -778,6 +778,62 @@ export const ventaNotaDebitoDetalle = pgTable(
   (t) => [index('venta_nota_debito_detalle_nota_idx').on(t.notaId)],
 );
 
+/** Cobro a cliente con aplicación a CxC (T26). */
+export const cxcCobro = pgTable(
+  'cxc_cobro',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clienteId: uuid('cliente_id').notNull().references(() => cliente.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    fecha: date('fecha', { mode: 'string' }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 }).notNull().references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    monto: numeric('monto', { precision: 14, scale: 2 }).notNull(),
+    referencia: varchar('referencia', { length: 100 }),
+    observaciones: text('observaciones'),
+    ...auditColumns(),
+  },
+  (t) => [index('cxc_cobro_cliente_idx').on(t.clienteId)],
+);
+
+export const cxcCobroAplicacion = pgTable(
+  'cxc_cobro_aplicacion',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cobroId: uuid('cobro_id').notNull().references(() => cxcCobro.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    cxcDocumentoId: uuid('cxc_documento_id').notNull().references(() => cxcDocumento.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    monto: numeric('monto', { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [index('cxc_cobro_aplicacion_cobro_idx').on(t.cobroId), index('cxc_cobro_aplicacion_doc_idx').on(t.cxcDocumentoId)],
+);
+
+/** Pago a proveedor con aplicación a CxP (T27, RN-PROV-02). */
+export const cxpPago = pgTable(
+  'cxp_pago',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    proveedorId: uuid('proveedor_id').notNull().references(() => proveedor.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    fecha: date('fecha', { mode: 'string' }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 }).notNull().references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    monto: numeric('monto', { precision: 14, scale: 2 }).notNull(),
+    medioPago: varchar('medio_pago', { length: 30 }).notNull().default('efectivo'),
+    cuentaBancariaId: uuid('cuenta_bancaria_id').references(() => proveedorCuentaBanco.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    referencia: varchar('referencia', { length: 100 }),
+    observaciones: text('observaciones'),
+    ...auditColumns(),
+  },
+  (t) => [index('cxp_pago_proveedor_idx').on(t.proveedorId)],
+);
+
+export const cxpPagoAplicacion = pgTable(
+  'cxp_pago_aplicacion',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    pagoId: uuid('pago_id').notNull().references(() => cxpPago.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    cxpDocumentoId: uuid('cxp_documento_id').notNull().references(() => cxpDocumento.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    monto: numeric('monto', { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [index('cxp_pago_aplicacion_pago_idx').on(t.pagoId), index('cxp_pago_aplicacion_doc_idx').on(t.cxpDocumentoId)],
+);
+
 /** Registro de transmisión DTE (T23). */
 export const dteTransmision = pgTable(
   'dte_transmision',

@@ -113,6 +113,13 @@
       "when": 1797461845514,
       "tag": "0015_dte_transmision",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797462378259,
+      "tag": "0016_finanzas_cobros_pagos",
+      "breakpoints": true
     }
   ]
 }
