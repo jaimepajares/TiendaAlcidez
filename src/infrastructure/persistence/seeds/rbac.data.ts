@@ -43,6 +43,11 @@ export const permisos: readonly PermisoSeed[] = [
   { codigo: 'compra.orden.aprobar', descripcion: 'Aprobar o anular órdenes de compra' },
   { codigo: 'compra.recepcion.registrar', descripcion: 'Registrar recepciones de mercadería' },
   { codigo: 'compra.factura.registrar', descripcion: 'Registrar facturas de proveedor' },
+  { codigo: 'venta.crear', descripcion: 'Crear cotizaciones y órdenes de venta' },
+  { codigo: 'venta.credito.aprobar', descripcion: 'Aprobar órdenes de venta que exceden el límite de crédito' },
+  { codigo: 'venta.emitir', descripcion: 'Emitir facturas de venta' },
+  { codigo: 'venta.anular', descripcion: 'Anular documentos de venta' },
+  { codigo: 'venta.nota', descripcion: 'Emitir notas de crédito y débito de venta' },
 ];
 
 export const roles: readonly RolSeed[] = [
@@ -60,6 +65,11 @@ export const roles: readonly RolSeed[] = [
       'compra.orden.aprobar',
       'compra.recepcion.registrar',
       'compra.factura.registrar',
+      'venta.crear',
+      'venta.credito.aprobar',
+      'venta.emitir',
+      'venta.anular',
+      'venta.nota',
     ],
   },
   {
@@ -70,7 +80,7 @@ export const roles: readonly RolSeed[] = [
   {
     nombre: 'Gerente de Créditos',
     descripcion: 'Aprueba excepciones de crédito (RN-VEN-01)',
-    permisos: ['cliente.credito.aprobar'],
+    permisos: ['cliente.credito.aprobar', 'venta.credito.aprobar'],
   },
   {
     nombre: 'Tesorería',
@@ -79,8 +89,8 @@ export const roles: readonly RolSeed[] = [
   },
   {
     nombre: 'Ventas',
-    descripcion: 'Gestiona clientes',
-    permisos: ['cliente.crear'],
+    descripcion: 'Gestiona clientes y operaciones de venta',
+    permisos: ['cliente.crear', 'venta.crear', 'venta.emitir', 'venta.nota'],
   },
   {
     nombre: 'Compras',

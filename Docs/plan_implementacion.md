@@ -2,7 +2,7 @@
 
 > **Base:** `Docs/modelo_datos_v2.md` y la arquitectura hexagonal de `Docs/arquitectura_local_a_google_cloud.md`.
 > **Estrategia:** entregas verticales por fase, cada una con código + tests + migración en commits atómicos (español, Conventional Commits).
-> **Estado:** Fase 1 completa (T1-T9). Fase 2 completa (T10-T17). Fases 3-4 pendientes.
+> **Estado:** Fase 1 completa (T1-T9). Fase 2 completa (T10-T17). Fase 3 completa (T18-T24). Fase 4 pendiente.
 
 ---
 
@@ -61,18 +61,29 @@ Objetivo: requisiciones, órdenes de compra, recepciones y facturas de proveedor
 
 ---
 
-## Fase 3 - Ventas y DTE
+## Fase 3 - Ventas y DTE (completada)
 
-1. Ítems y listas de precio por cliente/categoría.
-2. Cotizaciones con vigencia y conversión a orden.
-3. Órdenes con validación de crédito (RN-VEN-01, incluyendo órdenes confirmadas no facturadas).
-4. Series y correlativos fiscales con generación atómica sin huecos.
-5. Facturación (Consumidor Final, CCF) con inmutabilidad.
-6. Notas de crédito/débito.
-7. Integración DTE (firma, transmisión, estados, contingencia) vía `DtePort`.
-8. Generación de CxC al facturar a crédito.
+Objetivo: cotizaciones, órdenes de venta con validación de crédito, facturación fiscal con correlativos atómicos e inmutables, notas y CxC, e integración DTE por puerto.
 
-**Gate de salida:** correlativos sin duplicados bajo concurrencia; factura emitida no se elimina; CxC correcto.
+### Tareas
+
+| ID | Tarea | Entregables | Aceptación |
+| :--- | :--- | :--- | :--- |
+| **T18** | Lista de precios por ítem | `lista_precio_detalle` + migración + repo + integración | Upsert/listado/búsqueda por lista/ítem |
+| **T19** | Cotización de venta | Entidad `VentaCotizacion` + detalles; vigencia y transición a convertida; migración | Integración contra PostgreSQL real |
+| **T20** | Orden de venta + RN-VEN-01 | Entidad `VentaOrden` + CxC documento mínimo; validación de crédito (saldo CxC + confirmadas no facturadas + nueva orden) con aprobación `venta.credito.aprobar`; migración | Integración: excede límite exige aprobación; dentro de límite permite |
+| **T21** | Serie/correlativo + factura | `venta_serie` + `venta_factura`/detalle; correlativo atómico (`UPDATE...RETURNING`); factura CF/CCF inmutable (emitida/anulada) | Integración: correlativos únicos bajo concurrencia; serie agotada rechazada; factura no se elimina |
+| **T22** | CxC + notas | Factura a crédito genera `cxc_documento` en la misma transacción (RN-VEN-02); notas crédito/débito referencian factura; migración | Integración: CxC correcto; notas vinculadas a factura |
+| **T23** | DTE puerto/noop | `DtePort` + `NoopDteAdapter` + `dte_transmision` (pendiente/enviado/aceptado/rechazado/contingencia) | Test unitario del adaptador noop |
+| **T24** | Cierre Fase 3 | Permisos `venta.*`, README/plan, verificación local | `typecheck`/`test`/`build` en verde |
+
+### Reglas cubiertas en Fase 3
+
+- **RN-VEN-01:** orden a crédito bloqueada si excede límite; exceso requiere permiso `venta.credito.aprobar`.
+- **RN-VEN-02:** factura a crédito genera CxC automáticamente.
+- Correlativos fiscales atómicos sin duplicados; factura emitida no se elimina (solo anula).
+
+**Gate de salida:** correlativos sin duplicados bajo concurrencia; factura emitida no se elimina; CxC correcto. Verificado con `npm run typecheck && npm test && npm run build` (integración real con `TEST_DATABASE_URL`).
 
 ---
 
