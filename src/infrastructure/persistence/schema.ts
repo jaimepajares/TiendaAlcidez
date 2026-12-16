@@ -67,6 +67,11 @@ export const estadoTransmisionDteEnum = pgEnum('estado_transmision_dte', [
   'contingencia',
 ]);
 
+export const tipoDteVentaEnum = pgEnum('tipo_dte_venta', [
+  'consumidor_final',
+  'ccf',
+]);
+
 /**
  * Columnas de auditoría transversal (D6 de `Docs/modelo_datos_v2.md`, T4).
  *
@@ -627,13 +632,79 @@ export const ventaOrdenDetalle = pgTable(
   (t) => [index('venta_orden_detalle_orden_idx').on(t.ordenId), check('venta_orden_detalle_cantidad_chk', sql`${t.cantidad} > 0`)],
 );
 
+/** Serie fiscal de venta para generación atómica de correlativos (T21). */
+export const ventaSerie = pgTable(
+  'venta_serie',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tipoDte: tipoDteVentaEnum('tipo_dte').notNull(),
+    serie: varchar('serie', { length: 20 }).notNull(),
+    correlativoActual: integer('correlativo_actual').notNull().default(0),
+    correlativoDesde: integer('correlativo_desde').notNull().default(1),
+    correlativoHasta: integer('correlativo_hasta').notNull(),
+    activa: boolean('activa').notNull().default(true),
+    ...auditColumns(),
+  },
+  (t) => [
+    unique('venta_serie_tipo_serie_uq').on(t.tipoDte, t.serie),
+    check('venta_serie_rango_chk', sql`${t.correlativoDesde} > 0 AND ${t.correlativoHasta} >= ${t.correlativoDesde}`),
+    check('venta_serie_actual_chk', sql`${t.correlativoActual} >= 0 AND ${t.correlativoActual} <= ${t.correlativoHasta}`),
+  ],
+);
+
+/** Factura de venta (Consumidor Final/CCF). Inmutable: no se elimina, solo anula. */
+export const ventaFactura = pgTable(
+  'venta_factura',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clienteId: uuid('cliente_id').notNull().references(() => cliente.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    ordenId: uuid('orden_id').references(() => ventaOrden.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+    serieId: uuid('serie_id').notNull().references(() => ventaSerie.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    tipoDte: tipoDteVentaEnum('tipo_dte').notNull(),
+    numeroCorrelativo: integer('numero_correlativo').notNull(),
+    numeroControl: varchar('numero_control', { length: 50 }).notNull(),
+    fechaEmision: date('fecha_emision', { mode: 'string' }).notNull(),
+    monedaCodigo: varchar('moneda_codigo', { length: 3 }).notNull().references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    tipoPago: tipoPagoEnum('tipo_pago').notNull().default('contado'),
+    estado: varchar('estado', { length: 20 }).notNull().default('emitida'),
+    observaciones: text('observaciones'),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoTotal: numeric('impuesto_total', { precision: 14, scale: 2 }).notNull().default('0'),
+    total: numeric('total', { precision: 14, scale: 2 }).notNull().default('0'),
+    ...auditColumns(),
+  },
+  (t) => [
+    unique('venta_factura_serie_correlativo_uq').on(t.serieId, t.numeroCorrelativo),
+    index('venta_factura_cliente_idx').on(t.clienteId),
+    index('venta_factura_estado_idx').on(t.estado),
+  ],
+);
+
+export const ventaFacturaDetalle = pgTable(
+  'venta_factura_detalle',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    facturaId: uuid('factura_id').notNull().references(() => ventaFactura.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    itemId: uuid('item_id').notNull().references(() => item.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    cantidad: numeric('cantidad', { precision: 14, scale: 4 }).notNull(),
+    precioUnitario: numeric('precio_unitario', { precision: 14, scale: 4 }).notNull(),
+    descuento: numeric('descuento', { precision: 14, scale: 2 }).notNull().default('0'),
+    impuestoId: uuid('impuesto_id').references(() => impuesto.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [
+    index('venta_factura_detalle_factura_idx').on(t.facturaId),
+    check('venta_factura_detalle_cantidad_chk', sql`${t.cantidad} > 0`),
+  ],
+);
+
 /** CxC documento mínimo (se genera al facturar a crédito, RN-VEN-02). */
 export const cxcDocumento = pgTable(
   'cxc_documento',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     clienteId: uuid('cliente_id').notNull().references(() => cliente.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
-    facturaId: uuid('factura_id'), // FK se agrega cuando exista venta_factura (T21)
+    facturaId: uuid('factura_id').references(() => ventaFactura.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
     fechaEmision: date('fecha_emision', { mode: 'string' }).notNull(),
     fechaVencimiento: date('fecha_vencimiento', { mode: 'string' }).notNull(),
     monedaCodigo: varchar('moneda_codigo', { length: 3 }).notNull().references(() => moneda.codigo, { onDelete: 'restrict', onUpdate: 'cascade' }),

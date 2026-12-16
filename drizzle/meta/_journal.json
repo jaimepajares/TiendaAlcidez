@@ -92,6 +92,13 @@
       "when": 1796580696009,
       "tag": "0012_venta_orden_cxc",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797461284382,
+      "tag": "0013_venta_factura_serie",
+      "breakpoints": true
     }
   ]
 }
