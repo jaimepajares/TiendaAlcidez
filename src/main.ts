@@ -30,6 +30,11 @@ import { RegistrarPagoCxp } from './application/use-cases/finanzas/RegistrarPago
 import { ActualizarItem } from './application/use-cases/catalogo/ActualizarItem';
 import { CrearItem } from './application/use-cases/catalogo/CrearItem';
 import { ListarItems } from './application/use-cases/catalogo/ListarItems';
+import { CrearVentaOrden } from './application/use-cases/venta-orden/CrearVentaOrden';
+import { ListarVentaOrdenes } from './application/use-cases/venta-orden/ListarVentaOrdenes';
+import { ObtenerVentaOrden } from './application/use-cases/venta-orden/ObtenerVentaOrden';
+import { ConfirmarVentaOrden } from './application/use-cases/venta-orden/ConfirmarVentaOrden';
+import { AnularVentaOrden } from './application/use-cases/venta-orden/AnularVentaOrden';
 import { loadConfig } from './infrastructure/config/env';
 import { loadEnv } from './infrastructure/config/load-env';
 import { createCrypto } from './infrastructure/crypto/crypto.factory';
@@ -42,6 +47,7 @@ import { DrizzlePermissionRepository } from './infrastructure/persistence/reposi
 import { DrizzleProveedorRepository } from './infrastructure/persistence/repositories/DrizzleProveedorRepository';
 import { DrizzleCompraRequisicionRepository } from './infrastructure/persistence/repositories/DrizzleCompraRequisicionRepository';
 import { DrizzleCompraOrdenRepository } from './infrastructure/persistence/repositories/DrizzleCompraOrdenRepository';
+import { DrizzleVentaOrdenRepository } from './infrastructure/persistence/repositories/DrizzleVentaOrdenRepository';
 import { createFileStorage } from './infrastructure/storage/storage.factory';
 import { buildServer } from './interfaces/http/server';
 
@@ -67,6 +73,7 @@ async function main(): Promise<void> {
   const proveedorRepository = new DrizzleProveedorRepository(db, createCrypto(config));
   const compraRequisicionRepository = new DrizzleCompraRequisicionRepository(db);
   const compraOrdenRepository = new DrizzleCompraOrdenRepository(db);
+  const ventaOrdenRepository = new DrizzleVentaOrdenRepository(db);
   const finanzasRepository = new DrizzleFinanzasRepository(db);
   const catalogRepository = new DrizzleCatalogRepository(db);
   const auditRepository = new DrizzleAuditRepository(db);
@@ -132,7 +139,15 @@ async function main(): Promise<void> {
     actualizarItem: new ActualizarItem(catalogRepository),
   };
 
-  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas, catalogo });
+  const ventaOrdenes = {
+    crear: new CrearVentaOrden(ventaOrdenRepository, clienteRepository, permissionGuard),
+    listar: new ListarVentaOrdenes(ventaOrdenRepository),
+    obtener: new ObtenerVentaOrden(ventaOrdenRepository),
+    confirmar: new ConfirmarVentaOrden(ventaOrdenRepository, auditRepository),
+    anular: new AnularVentaOrden(ventaOrdenRepository, auditRepository),
+  };
+
+  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas, catalogo, ventaOrdenes });
 
   let shuttingDown = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
