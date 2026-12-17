@@ -6,6 +6,7 @@ import { ClientesPage } from './pages/ClientesPage';
 import { ProveedoresPage } from './pages/ProveedoresPage';
 import { ComprasPage } from './pages/ComprasPage';
 import { FinanzasPage } from './pages/FinanzasPage';
+import { CatalogoPage } from './pages/CatalogoPage';
 
 export function App() {
   const [usuarioId, setUsuarioIdState] = useState<string | null>(getUsuarioId());
@@ -26,6 +27,7 @@ export function App() {
       <main className="contenido">
         {modulo === 'clientes' && <ClientesPage />}
         {modulo === 'proveedores' && <ProveedoresPage />}
+        {modulo === 'catalogo' && <CatalogoPage />}
         {modulo === 'compras' && <ComprasPage />}
         {modulo === 'finanzas' && <FinanzasPage />}
       </main>

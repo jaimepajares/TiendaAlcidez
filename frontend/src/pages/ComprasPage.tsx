@@ -3,6 +3,8 @@ import { api, ApiError } from '../api';
 
 type Tab = 'requisiciones' | 'ordenes';
 
+interface Item { id: string; codigo: string; nombre: string; activo: boolean; }
+
 interface RequisicionDetalle {
   id: string;
   itemId: string;
@@ -47,6 +49,8 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 
 export function ComprasPage() {
   const [tab, setTab] = useState<Tab>('requisiciones');
+  const [items, setItems] = useState<Item[]>([]);
+  useEffect(() => { void api<Item[]>('/catalogo/items').then(setItems).catch(() => setItems([])); }, []);
   return (
     <div className="pagina">
       <div className="pagina-header">
@@ -59,13 +63,22 @@ export function ComprasPage() {
         <button className={tab === 'requisiciones' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('requisiciones')}>Requisiciones</button>
         <button className={tab === 'ordenes' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('ordenes')}>Órdenes</button>
       </div>
-      {tab === 'requisiciones' ? <Requisiciones /> : <Ordenes />}
+      {tab === 'requisiciones' ? <Requisiciones items={items} /> : <Ordenes items={items} />}
     </div>
   );
 }
 
-function Requisiciones() {
-  const [items, setItems] = useState<Requisicion[]>([]);
+function ItemSelect({ value, onChange, items }: { value: string; onChange: (v: string) => void; items: Item[] }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} required>
+      <option value="">Seleccionar ítem…</option>
+      {items.map((it) => <option key={it.id} value={it.id}>{it.codigo} — {it.nombre}</option>)}
+    </select>
+  );
+}
+
+function Requisiciones({ items }: { items: Item[] }) {
+  const [rows, setRows] = useState<Requisicion[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -76,7 +89,7 @@ function Requisiciones() {
 
   async function cargar() {
     setCargando(true); setError(null);
-    try { setItems(await api<Requisicion[]>('/compras/requisiciones')); }
+    try { setRows(await api<Requisicion[]>('/compras/requisiciones')); }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cargar requisiciones'); }
     finally { setCargando(false); }
   }
@@ -118,10 +131,10 @@ function Requisiciones() {
           </div>
           <label className="campo"><span>Observaciones</span><input value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></label>
           <div className="campo">
-            <span>Detalle (ítem UUID / cantidad)</span>
+            <span>Detalle</span>
             {lineas.map((l, i) => (
               <div className="fila" key={i} style={{ marginBottom: 8 }}>
-                <input placeholder="Item ID (UUID)" value={l.itemId} onChange={(e) => setLinea(i, 'itemId', e.target.value)} required />
+                <ItemSelect items={items} value={l.itemId} onChange={(v) => setLinea(i, 'itemId', v)} />
                 <input placeholder="Cantidad" value={l.cantidad} onChange={(e) => setLinea(i, 'cantidad', e.target.value)} required />
               </div>
             ))}
@@ -145,7 +158,7 @@ function Requisiciones() {
             <table className="tabla">
               <thead><tr><th>Fecha</th><th>Estado</th><th>Líneas</th><th>Obs.</th><th>Acciones</th></tr></thead>
               <tbody>
-                {items.length === 0 ? <tr><td colSpan={5} className="muted">Sin requisiciones.</td></tr> : items.map((r) => (
+                {rows.length === 0 ? <tr><td colSpan={5} className="muted">Sin requisiciones.</td></tr> : rows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.fecha}</td>
                     <td><span className={`badge estado-${r.estado}`}>{r.estado}</span></td>
@@ -166,8 +179,8 @@ function Requisiciones() {
   );
 }
 
-function Ordenes() {
-  const [items, setItems] = useState<Orden[]>([]);
+function Ordenes({ items }: { items: Item[] }) {
+  const [rows, setRows] = useState<Orden[]>([]);
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -180,7 +193,7 @@ function Ordenes() {
     setCargando(true); setError(null);
     try {
       const [o, p] = await Promise.all([api<Orden[]>('/compras/ordenes'), api<Proveedor[]>('/proveedores')]);
-      setItems(o); setProveedores(p);
+      setRows(o); setProveedores(p);
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cargar órdenes'); }
     finally { setCargando(false); }
   }
@@ -235,10 +248,10 @@ function Ordenes() {
           </div>
           <label className="campo"><span>Observaciones</span><input value={form.observaciones} onChange={(e) => setForm((f) => ({ ...f, observaciones: e.target.value }))} /></label>
           <div className="campo">
-            <span>Detalle (ítem UUID / cantidad / precio / descuento)</span>
+            <span>Detalle</span>
             {lineas.map((l, i) => (
               <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 8, marginBottom: 8 }}>
-                <input placeholder="Item ID (UUID)" value={l.itemId} onChange={(e) => setLinea(i, 'itemId', e.target.value)} required />
+                <ItemSelect items={items} value={l.itemId} onChange={(v) => setLinea(i, 'itemId', v)} />
                 <input placeholder="Cant." value={l.cantidad} onChange={(e) => setLinea(i, 'cantidad', e.target.value)} required />
                 <input placeholder="Precio" value={l.precioUnitario} onChange={(e) => setLinea(i, 'precioUnitario', e.target.value)} required />
                 <input placeholder="Desc." value={l.descuento} onChange={(e) => setLinea(i, 'descuento', e.target.value)} />
@@ -264,7 +277,7 @@ function Ordenes() {
             <table className="tabla">
               <thead><tr><th>Fecha</th><th>Proveedor</th><th>Estado</th><th>Total</th><th>Acciones</th></tr></thead>
               <tbody>
-                {items.length === 0 ? <tr><td colSpan={5} className="muted">Sin órdenes.</td></tr> : items.map((o) => (
+                {rows.length === 0 ? <tr><td colSpan={5} className="muted">Sin órdenes.</td></tr> : rows.map((o) => (
                   <tr key={o.id}>
                     <td>{o.fecha}</td>
                     <td className="muted" title={o.proveedorId}>{o.proveedorId.slice(0, 8)}…</td>
