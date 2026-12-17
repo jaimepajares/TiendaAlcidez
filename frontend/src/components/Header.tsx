@@ -1,6 +1,6 @@
 import { clearUsuarioId } from '../auth';
 
-export type Modulo = 'clientes' | 'proveedores' | 'catalogo' | 'compras' | 'ventas' | 'finanzas';
+export type Modulo = 'clientes' | 'proveedores' | 'catalogo' | 'compras' | 'ventas' | 'cotizaciones' | 'finanzas';
 
 interface Props {
   usuarioId: string;
@@ -14,6 +14,7 @@ const MODULOS: { id: Modulo; label: string }[] = [
   { id: 'proveedores', label: 'Proveedores' },
   { id: 'catalogo', label: 'Catálogo' },
   { id: 'compras', label: 'Compras' },
+  { id: 'cotizaciones', label: 'Cotizaciones' },
   { id: 'ventas', label: 'Ventas' },
   { id: 'finanzas', label: 'Finanzas' },
 ];
