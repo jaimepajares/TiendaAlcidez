@@ -35,6 +35,11 @@ import { ListarVentaOrdenes } from './application/use-cases/venta-orden/ListarVe
 import { ObtenerVentaOrden } from './application/use-cases/venta-orden/ObtenerVentaOrden';
 import { ConfirmarVentaOrden } from './application/use-cases/venta-orden/ConfirmarVentaOrden';
 import { AnularVentaOrden } from './application/use-cases/venta-orden/AnularVentaOrden';
+import { CrearVentaCotizacion } from './application/use-cases/venta-cotizacion/CrearVentaCotizacion';
+import { ListarVentaCotizaciones } from './application/use-cases/venta-cotizacion/ListarVentaCotizaciones';
+import { ObtenerVentaCotizacion } from './application/use-cases/venta-cotizacion/ObtenerVentaCotizacion';
+import { AprobarVentaCotizacion } from './application/use-cases/venta-cotizacion/AprobarVentaCotizacion';
+import { AnularVentaCotizacion } from './application/use-cases/venta-cotizacion/AnularVentaCotizacion';
 import { loadConfig } from './infrastructure/config/env';
 import { loadEnv } from './infrastructure/config/load-env';
 import { createCrypto } from './infrastructure/crypto/crypto.factory';
@@ -48,6 +53,7 @@ import { DrizzleProveedorRepository } from './infrastructure/persistence/reposit
 import { DrizzleCompraRequisicionRepository } from './infrastructure/persistence/repositories/DrizzleCompraRequisicionRepository';
 import { DrizzleCompraOrdenRepository } from './infrastructure/persistence/repositories/DrizzleCompraOrdenRepository';
 import { DrizzleVentaOrdenRepository } from './infrastructure/persistence/repositories/DrizzleVentaOrdenRepository';
+import { DrizzleVentaCotizacionRepository } from './infrastructure/persistence/repositories/DrizzleVentaCotizacionRepository';
 import { createFileStorage } from './infrastructure/storage/storage.factory';
 import { buildServer } from './interfaces/http/server';
 
@@ -74,6 +80,7 @@ async function main(): Promise<void> {
   const compraRequisicionRepository = new DrizzleCompraRequisicionRepository(db);
   const compraOrdenRepository = new DrizzleCompraOrdenRepository(db);
   const ventaOrdenRepository = new DrizzleVentaOrdenRepository(db);
+  const ventaCotizacionRepository = new DrizzleVentaCotizacionRepository(db);
   const finanzasRepository = new DrizzleFinanzasRepository(db);
   const catalogRepository = new DrizzleCatalogRepository(db);
   const auditRepository = new DrizzleAuditRepository(db);
@@ -147,7 +154,15 @@ async function main(): Promise<void> {
     anular: new AnularVentaOrden(ventaOrdenRepository, auditRepository),
   };
 
-  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas, catalogo, ventaOrdenes });
+  const ventaCotizaciones = {
+    crear: new CrearVentaCotizacion(ventaCotizacionRepository, clienteRepository),
+    listar: new ListarVentaCotizaciones(ventaCotizacionRepository),
+    obtener: new ObtenerVentaCotizacion(ventaCotizacionRepository),
+    aprobar: new AprobarVentaCotizacion(ventaCotizacionRepository, auditRepository),
+    anular: new AnularVentaCotizacion(ventaCotizacionRepository, auditRepository),
+  };
+
+  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas, catalogo, ventaOrdenes, ventaCotizaciones });
 
   let shuttingDown = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
