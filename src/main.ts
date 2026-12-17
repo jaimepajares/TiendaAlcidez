@@ -27,6 +27,9 @@ import { ConsultarCxpPendientes } from './application/use-cases/finanzas/Consult
 import { EvaluarMoraCxc } from './application/use-cases/finanzas/EvaluarMoraCxc';
 import { RegistrarCobroCxc } from './application/use-cases/finanzas/RegistrarCobroCxc';
 import { RegistrarPagoCxp } from './application/use-cases/finanzas/RegistrarPagoCxp';
+import { ActualizarItem } from './application/use-cases/catalogo/ActualizarItem';
+import { CrearItem } from './application/use-cases/catalogo/CrearItem';
+import { ListarItems } from './application/use-cases/catalogo/ListarItems';
 import { loadConfig } from './infrastructure/config/env';
 import { loadEnv } from './infrastructure/config/load-env';
 import { createCrypto } from './infrastructure/crypto/crypto.factory';
@@ -123,7 +126,13 @@ async function main(): Promise<void> {
     registrarPagoCxp: new RegistrarPagoCxp(finanzasRepository),
   };
 
-  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas });
+  const catalogo = {
+    listarItems: new ListarItems(catalogRepository),
+    crearItem: new CrearItem(catalogRepository),
+    actualizarItem: new ActualizarItem(catalogRepository),
+  };
+
+  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas, catalogo });
 
   let shuttingDown = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {

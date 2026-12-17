@@ -81,6 +81,20 @@ export interface ItemRecord {
   activo: boolean;
 }
 
+export interface CrearItemInput {
+  codigo: string;
+  nombre: string;
+  descripcion?: string | null;
+  activo?: boolean;
+}
+
+export interface ActualizarItemInput {
+  codigo?: string;
+  nombre?: string;
+  descripcion?: string | null;
+  activo?: boolean;
+}
+
 export interface ParametroSistemaRecord {
   clave: string;
   valor: string;
@@ -110,4 +124,6 @@ export interface CatalogRepositoryPort {
   listImpuestos(): Promise<ImpuestoRecord[]>;
   listItems(options?: ListCatalogsOptions): Promise<ItemRecord[]>;
   obtenerParametro(clave: string): Promise<ParametroSistemaRecord | null>;
+  crearItem(input: CrearItemInput): Promise<ItemRecord>;
+  actualizarItem(id: string, input: ActualizarItemInput): Promise<ItemRecord | null>;
 }

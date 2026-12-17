@@ -10,6 +10,7 @@ import {
 import { registerProveedorRoutes, type ProveedorUseCases } from './routes/proveedores';
 import { registerCompraOrdenRoutes, type CompraOrdenUseCases } from './routes/compra-ordenes';
 import { registerFinanzasRoutes, type FinanzasUseCases } from './routes/finanzas';
+import { registerCatalogoRoutes, type CatalogoUseCases } from './routes/catalogo';
 
 export interface ServerDependencies {
   config: AppConfig;
@@ -20,6 +21,7 @@ export interface ServerDependencies {
   compraRequisiciones?: CompraRequisicionUseCases;
   compraOrdenes?: CompraOrdenUseCases;
   finanzas?: FinanzasUseCases;
+  catalogo?: CatalogoUseCases;
 }
 
 /**
@@ -71,6 +73,10 @@ export function buildServer(deps: ServerDependencies): FastifyInstance {
 
   if (deps.finanzas) {
     registerFinanzasRoutes(app, deps.finanzas);
+  }
+
+  if (deps.catalogo) {
+    registerCatalogoRoutes(app, deps.catalogo);
   }
 
   return app;

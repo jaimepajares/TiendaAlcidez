@@ -1,10 +1,12 @@
 import { asc, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type {
+  ActualizarItemInput,
   BancoRecord,
   CatalogRepositoryPort,
   CategoriaClienteRecord,
   CategoriaProveedorRecord,
+  CrearItemInput,
   DepartamentoRecord,
   ImpuestoRecord,
   ItemRecord,
@@ -187,6 +189,38 @@ export class DrizzleCatalogRepository implements CatalogRepositoryPort {
       .where(eq(schema.parametroSistema.clave, clave))
       .limit(1);
 
+    return row ?? null;
+  }
+
+  async crearItem(input: CrearItemInput): Promise<ItemRecord> {
+    const [row] = await this.db
+      .insert(schema.item)
+      .values({
+        codigo: input.codigo.trim(),
+        nombre: input.nombre.trim(),
+        descripcion: input.descripcion?.trim() || null,
+        activo: input.activo ?? true,
+      })
+      .returning(itemColumns);
+    return row!;
+  }
+
+  async actualizarItem(id: string, input: ActualizarItemInput): Promise<ItemRecord | null> {
+    const valores: Partial<typeof schema.item.$inferInsert> = {};
+    if (input.codigo !== undefined) valores.codigo = input.codigo.trim();
+    if (input.nombre !== undefined) valores.nombre = input.nombre.trim();
+    if (input.descripcion !== undefined) valores.descripcion = input.descripcion?.trim() || null;
+    if (input.activo !== undefined) valores.activo = input.activo;
+    if (Object.keys(valores).length === 0) {
+      const [actual] = await this.db.select(itemColumns).from(schema.item).where(eq(schema.item.id, id)).limit(1);
+      return actual ?? null;
+    }
+    valores.updatedAt = new Date();
+    const [row] = await this.db
+      .update(schema.item)
+      .set(valores)
+      .where(eq(schema.item.id, id))
+      .returning(itemColumns);
     return row ?? null;
   }
 }
