@@ -7,6 +7,7 @@ import { ProveedoresPage } from './pages/ProveedoresPage';
 import { ComprasPage } from './pages/ComprasPage';
 import { FinanzasPage } from './pages/FinanzasPage';
 import { CatalogoPage } from './pages/CatalogoPage';
+import { VentasPage } from './pages/VentasPage';
 
 export function App() {
   const [usuarioId, setUsuarioIdState] = useState<string | null>(getUsuarioId());
@@ -29,6 +30,7 @@ export function App() {
         {modulo === 'proveedores' && <ProveedoresPage />}
         {modulo === 'catalogo' && <CatalogoPage />}
         {modulo === 'compras' && <ComprasPage />}
+        {modulo === 'ventas' && <VentasPage />}
         {modulo === 'finanzas' && <FinanzasPage />}
       </main>
     </div>
