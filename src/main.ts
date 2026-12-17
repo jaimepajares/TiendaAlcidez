@@ -22,12 +22,19 @@ import { AprobarCompraOrden } from './application/use-cases/compra-orden/Aprobar
 import { CrearCompraOrden } from './application/use-cases/compra-orden/CrearCompraOrden';
 import { ListarCompraOrdenes } from './application/use-cases/compra-orden/ListarCompraOrdenes';
 import { ObtenerCompraOrden } from './application/use-cases/compra-orden/ObtenerCompraOrden';
+import { ConsultarAgingCxc } from './application/use-cases/finanzas/ConsultarAgingCxc';
+import { ConsultarCxpPendientes } from './application/use-cases/finanzas/ConsultarCxpPendientes';
+import { EvaluarMoraCxc } from './application/use-cases/finanzas/EvaluarMoraCxc';
+import { RegistrarCobroCxc } from './application/use-cases/finanzas/RegistrarCobroCxc';
+import { RegistrarPagoCxp } from './application/use-cases/finanzas/RegistrarPagoCxp';
 import { loadConfig } from './infrastructure/config/env';
 import { loadEnv } from './infrastructure/config/load-env';
 import { createCrypto } from './infrastructure/crypto/crypto.factory';
 import { createDatabase } from './infrastructure/persistence/client';
 import { DrizzleAuditRepository } from './infrastructure/persistence/repositories/DrizzleAuditRepository';
+import { DrizzleCatalogRepository } from './infrastructure/persistence/repositories/DrizzleCatalogRepository';
 import { DrizzleClienteRepository } from './infrastructure/persistence/repositories/DrizzleClienteRepository';
+import { DrizzleFinanzasRepository } from './infrastructure/persistence/repositories/DrizzleFinanzasRepository';
 import { DrizzlePermissionRepository } from './infrastructure/persistence/repositories/DrizzlePermissionRepository';
 import { DrizzleProveedorRepository } from './infrastructure/persistence/repositories/DrizzleProveedorRepository';
 import { DrizzleCompraRequisicionRepository } from './infrastructure/persistence/repositories/DrizzleCompraRequisicionRepository';
@@ -57,6 +64,8 @@ async function main(): Promise<void> {
   const proveedorRepository = new DrizzleProveedorRepository(db, createCrypto(config));
   const compraRequisicionRepository = new DrizzleCompraRequisicionRepository(db);
   const compraOrdenRepository = new DrizzleCompraOrdenRepository(db);
+  const finanzasRepository = new DrizzleFinanzasRepository(db);
+  const catalogRepository = new DrizzleCatalogRepository(db);
   const auditRepository = new DrizzleAuditRepository(db);
   const permissionGuard = new PermissionGuard(new DrizzlePermissionRepository(db));
 
@@ -106,7 +115,15 @@ async function main(): Promise<void> {
     listar: new ListarCompraOrdenes(compraOrdenRepository),
   };
 
-  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes });
+  const finanzas = {
+    evaluarMoraCxc: new EvaluarMoraCxc(finanzasRepository, clienteRepository, catalogRepository, auditRepository),
+    consultarAgingCxc: new ConsultarAgingCxc(finanzasRepository),
+    registrarCobroCxc: new RegistrarCobroCxc(finanzasRepository),
+    consultarCxpPendientes: new ConsultarCxpPendientes(finanzasRepository),
+    registrarPagoCxp: new RegistrarPagoCxp(finanzasRepository),
+  };
+
+  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas });
 
   let shuttingDown = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
