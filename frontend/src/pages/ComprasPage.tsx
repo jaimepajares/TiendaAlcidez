@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 
-type Tab = 'requisiciones' | 'ordenes';
+type Tab = 'requisiciones' | 'ordenes' | 'recepciones';
 
 interface Item { id: string; codigo: string; nombre: string; activo: boolean; }
 
@@ -62,8 +62,9 @@ export function ComprasPage() {
       <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         <button className={tab === 'requisiciones' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('requisiciones')}>Requisiciones</button>
         <button className={tab === 'ordenes' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('ordenes')}>Órdenes</button>
+        <button className={tab === 'recepciones' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('recepciones')}>Recepciones</button>
       </div>
-      {tab === 'requisiciones' ? <Requisiciones items={items} /> : <Ordenes items={items} />}
+      {tab === 'requisiciones' ? <Requisiciones items={items} /> : tab === 'ordenes' ? <Ordenes items={items} /> : <Recepciones items={items} />}
     </div>
   );
 }
@@ -287,6 +288,132 @@ function Ordenes({ items }: { items: Item[] }) {
                       {o.estado === 'borrador' && <button className="btn-secundario" onClick={() => void accion(o.id, 'aprobar')}>Aprobar</button>}
                       {o.estado !== 'anulada' && o.estado !== 'cerrada' && <button className="btn-secundario" onClick={() => void accion(o.id, 'anular')}>Anular</button>}
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+interface RecepcionDetalle { id: string; ordenDetalleId: string; cantidadRecibida: string; }
+interface Recepcion { id: string; ordenId: string; fecha: string; observaciones: string | null; detalles: RecepcionDetalle[]; }
+
+function Recepciones({ items }: { items: Item[] }) {
+  const [ordenes, setOrdenes] = useState<Orden[]>([]);
+  const [ordenId, setOrdenId] = useState('');
+  const [recepciones, setRecepciones] = useState<Recepcion[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [fecha, setFecha] = useState(hoy());
+  const [observaciones, setObservaciones] = useState('');
+  const [cantidades, setCantidades] = useState<Record<string, string>>({});
+  const [guardando, setGuardando] = useState(false);
+
+  async function cargarOrdenes() {
+    setCargando(true); setError(null);
+    try {
+      const o = await api<Orden[]>('/compras/ordenes');
+      setOrdenes(o);
+      if (!ordenId && o.length > 0) setOrdenId(o[0].id);
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cargar órdenes'); }
+    finally { setCargando(false); }
+  }
+  async function cargarRecepciones(id: string) {
+    if (!id) { setRecepciones([]); return; }
+    try { setRecepciones(await api<Recepcion[]>(`/compras/ordenes/${id}/recepciones`)); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cargar recepciones'); }
+  }
+  useEffect(() => { void cargarOrdenes(); }, []);
+  useEffect(() => { void cargarRecepciones(ordenId); setCantidades({}); }, [ordenId]);
+
+  const orden = ordenes.find((o) => o.id === ordenId);
+  const nombreItem = (id: string) => { const it = items.find((i) => i.id === id); return it ? `${it.codigo} — ${it.nombre}` : id.slice(0, 8) + '…'; };
+  const recibidoPorLinea = (lineaId: string) => recepciones.flatMap((r) => r.detalles).filter((d) => d.ordenDetalleId === lineaId).reduce((a, d) => a + Number(d.cantidadRecibida), 0);
+
+  async function registrar(e: React.FormEvent) {
+    e.preventDefault(); if (!orden) return;
+    setGuardando(true); setError(null); setAviso(null);
+    try {
+      const detalles = orden.detalles
+        .map((d) => ({ ordenDetalleId: d.id, cantidadRecibida: (cantidades[d.id] ?? '').trim() }))
+        .filter((d) => d.cantidadRecibida !== '' && Number(d.cantidadRecibida) > 0);
+      if (detalles.length === 0) { setError('Ingresá al menos una cantidad a recibir.'); return; }
+      await api(`/compras/ordenes/${orden.id}/recepciones`, { method: 'POST', body: JSON.stringify({ fecha, observaciones: observaciones || undefined, detalles }) });
+      setAviso('Recepción registrada.'); setObservaciones(''); setCantidades({});
+      await cargarOrdenes();
+      await cargarRecepciones(orden.id);
+    } catch (e) { setError(e instanceof ApiError ? e.message : 'Error al registrar recepción'); }
+    finally { setGuardando(false); }
+  }
+
+  return (
+    <div className="grid">
+      <section className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3>Registrar recepción</h3>
+          <button className="btn-secundario" onClick={() => { void cargarOrdenes(); void cargarRecepciones(ordenId); }}>Actualizar</button>
+        </div>
+        {cargando ? <p className="muted">Cargando…</p> : (
+          <form className="form" onSubmit={registrar}>
+            <label className="campo"><span>Orden de compra</span>
+              <select value={ordenId} onChange={(e) => setOrdenId(e.target.value)} required>
+                <option value="">Seleccionar orden…</option>
+                {ordenes.map((o) => <option key={o.id} value={o.id}>{o.fecha} · {o.id.slice(0, 8)}… · {o.estado} · {o.monedaCodigo} {o.total}</option>)}
+              </select>
+            </label>
+            <div className="fila">
+              <label className="campo"><span>Fecha recepción</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required /></label>
+            </div>
+            <label className="campo"><span>Observaciones</span><input value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></label>
+            {orden && (
+              <div className="campo">
+                <span>Líneas a recibir</span>
+                <div className="tabla-wrap">
+                  <table className="tabla">
+                    <thead><tr><th>Ítem</th><th>Ordenado</th><th>Recibido</th><th>Pendiente</th><th>Recibir ahora</th></tr></thead>
+                    <tbody>
+                      {orden.detalles.map((d) => {
+                        const rec = recibidoPorLinea(d.id);
+                        const pend = Math.max(0, Number(d.cantidad) - rec);
+                        return (
+                          <tr key={d.id}>
+                            <td>{nombreItem(d.itemId)}</td>
+                            <td>{d.cantidad}</td>
+                            <td>{rec}</td>
+                            <td>{pend}</td>
+                            <td><input style={{ width: 100 }} placeholder="0" value={cantidades[d.id] ?? ''} onChange={(e) => setCantidades((c) => ({ ...c, [d.id]: e.target.value }))} disabled={pend <= 0} /></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+            <button type="submit" className="btn-primario" disabled={guardando || !orden}>{guardando ? 'Guardando…' : 'Registrar recepción'}</button>
+          </form>
+        )}
+        {error && <div className="alerta error" style={{ marginTop: 12 }}>{error}</div>}
+        {aviso && <div className="alerta ok" style={{ marginTop: 12 }}>{aviso}</div>}
+      </section>
+
+      <section className="card">
+        <h3>Recepciones de la orden</h3>
+        {!ordenId ? <p className="muted">Seleccioná una orden.</p> : recepciones.length === 0 ? <p className="muted">Sin recepciones registradas.</p> : (
+          <div className="tabla-wrap">
+            <table className="tabla">
+              <thead><tr><th>Fecha</th><th>Líneas</th><th>Observaciones</th></tr></thead>
+              <tbody>
+                {recepciones.map((r) => (
+                  <tr key={r.id}>
+                    <td>{r.fecha}</td>
+                    <td>{r.detalles.map((d) => d.cantidadRecibida).join(', ')}</td>
+                    <td className="muted">{r.observaciones || '—'}</td>
                   </tr>
                 ))}
               </tbody>
