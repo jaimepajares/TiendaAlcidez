@@ -55,6 +55,10 @@ import { EmitirVentaNota } from './application/use-cases/venta-nota/EmitirVentaN
 import { ListarVentaNotasPorFactura } from './application/use-cases/venta-nota/ListarVentaNotasPorFactura';
 import { TransmitirDte } from './application/use-cases/dte/TransmitirDte';
 import { ListarDtePorDocumento } from './application/use-cases/dte/ListarDtePorDocumento';
+import { ListarListasPrecio } from './application/use-cases/lista-precio/ListarListasPrecio';
+import { ListarListaPrecioDetalles } from './application/use-cases/lista-precio/ListarListaPrecioDetalles';
+import { BuscarListaPrecioDetalle } from './application/use-cases/lista-precio/BuscarListaPrecioDetalle';
+import { UpsertListaPrecioDetalle } from './application/use-cases/lista-precio/UpsertListaPrecioDetalle';
 import { loadConfig } from './infrastructure/config/env';
 import { loadEnv } from './infrastructure/config/load-env';
 import { createCrypto } from './infrastructure/crypto/crypto.factory';
@@ -75,6 +79,7 @@ import { DrizzleVentaFacturaRepository } from './infrastructure/persistence/repo
 import { DrizzleVentaNotaRepository } from './infrastructure/persistence/repositories/DrizzleVentaNotaRepository';
 import { DrizzleDteTransmisionRepository } from './infrastructure/persistence/repositories/DrizzleDteTransmisionRepository';
 import { NoopDteAdapter } from './infrastructure/dte/NoopDteAdapter';
+import { DrizzleListaPrecioDetalleRepository } from './infrastructure/persistence/repositories/DrizzleListaPrecioDetalleRepository';
 import { createFileStorage } from './infrastructure/storage/storage.factory';
 import { buildServer } from './interfaces/http/server';
 
@@ -105,6 +110,7 @@ async function main(): Promise<void> {
   const ventaFacturaRepository = new DrizzleVentaFacturaRepository(db);
   const ventaNotaRepository = new DrizzleVentaNotaRepository(db);
   const dteTransmisionRepository = new DrizzleDteTransmisionRepository(db);
+  const listaPrecioDetalleRepository = new DrizzleListaPrecioDetalleRepository(db);
   const ventaOrdenRepository = new DrizzleVentaOrdenRepository(db);
   const ventaCotizacionRepository = new DrizzleVentaCotizacionRepository(db);
   const finanzasRepository = new DrizzleFinanzasRepository(db);
@@ -219,7 +225,14 @@ async function main(): Promise<void> {
     listarPorDocumento: new ListarDtePorDocumento(dteTransmisionRepository),
   };
 
-  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas, catalogo, ventaOrdenes, ventaCotizaciones, compraRecepciones, compraFacturas, ventaFacturas, ventaNotas, dte: dteCasos });
+  const listasPrecio = {
+    listar: new ListarListasPrecio(catalogRepository),
+    listarDetalles: new ListarListaPrecioDetalles(listaPrecioDetalleRepository),
+    buscarDetalle: new BuscarListaPrecioDetalle(listaPrecioDetalleRepository),
+    upsertDetalle: new UpsertListaPrecioDetalle(listaPrecioDetalleRepository),
+  };
+
+  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas, catalogo, ventaOrdenes, ventaCotizaciones, compraRecepciones, compraFacturas, ventaFacturas, ventaNotas, dte: dteCasos, listasPrecio });
 
   let shuttingDown = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
