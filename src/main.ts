@@ -51,6 +51,8 @@ import { EmitirVentaFactura } from './application/use-cases/venta-factura/Emitir
 import { ListarVentaFacturas } from './application/use-cases/venta-factura/ListarVentaFacturas';
 import { ObtenerVentaFactura } from './application/use-cases/venta-factura/ObtenerVentaFactura';
 import { AnularVentaFactura } from './application/use-cases/venta-factura/AnularVentaFactura';
+import { EmitirVentaNota } from './application/use-cases/venta-nota/EmitirVentaNota';
+import { ListarVentaNotasPorFactura } from './application/use-cases/venta-nota/ListarVentaNotasPorFactura';
 import { loadConfig } from './infrastructure/config/env';
 import { loadEnv } from './infrastructure/config/load-env';
 import { createCrypto } from './infrastructure/crypto/crypto.factory';
@@ -68,6 +70,7 @@ import { DrizzleVentaCotizacionRepository } from './infrastructure/persistence/r
 import { DrizzleCompraRecepcionRepository } from './infrastructure/persistence/repositories/DrizzleCompraRecepcionRepository';
 import { DrizzleCompraFacturaRepository } from './infrastructure/persistence/repositories/DrizzleCompraFacturaRepository';
 import { DrizzleVentaFacturaRepository } from './infrastructure/persistence/repositories/DrizzleVentaFacturaRepository';
+import { DrizzleVentaNotaRepository } from './infrastructure/persistence/repositories/DrizzleVentaNotaRepository';
 import { createFileStorage } from './infrastructure/storage/storage.factory';
 import { buildServer } from './interfaces/http/server';
 
@@ -96,6 +99,7 @@ async function main(): Promise<void> {
   const compraRecepcionRepository = new DrizzleCompraRecepcionRepository(db);
   const compraFacturaRepository = new DrizzleCompraFacturaRepository(db);
   const ventaFacturaRepository = new DrizzleVentaFacturaRepository(db);
+  const ventaNotaRepository = new DrizzleVentaNotaRepository(db);
   const ventaOrdenRepository = new DrizzleVentaOrdenRepository(db);
   const ventaCotizacionRepository = new DrizzleVentaCotizacionRepository(db);
   const finanzasRepository = new DrizzleFinanzasRepository(db);
@@ -199,7 +203,12 @@ async function main(): Promise<void> {
     anular: new AnularVentaFactura(ventaFacturaRepository),
   };
 
-  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas, catalogo, ventaOrdenes, ventaCotizaciones, compraRecepciones, compraFacturas, ventaFacturas });
+  const ventaNotas = {
+    emitir: new EmitirVentaNota(ventaNotaRepository),
+    listarPorFactura: new ListarVentaNotasPorFactura(ventaNotaRepository),
+  };
+
+  const app = buildServer({ config, health, storage, clientes, proveedores, compraRequisiciones, compraOrdenes, finanzas, catalogo, ventaOrdenes, ventaCotizaciones, compraRecepciones, compraFacturas, ventaFacturas, ventaNotas });
 
   let shuttingDown = false;
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
