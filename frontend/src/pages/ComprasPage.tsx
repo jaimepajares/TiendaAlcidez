@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 
-type Tab = 'requisiciones' | 'ordenes' | 'recepciones';
+type Tab = 'requisiciones' | 'ordenes' | 'recepciones' | 'facturas';
 
 interface Item { id: string; codigo: string; nombre: string; activo: boolean; }
 
@@ -63,8 +63,9 @@ export function ComprasPage() {
         <button className={tab === 'requisiciones' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('requisiciones')}>Requisiciones</button>
         <button className={tab === 'ordenes' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('ordenes')}>Órdenes</button>
         <button className={tab === 'recepciones' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('recepciones')}>Recepciones</button>
+        <button className={tab === 'facturas' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('facturas')}>Facturas</button>
       </div>
-      {tab === 'requisiciones' ? <Requisiciones items={items} /> : tab === 'ordenes' ? <Ordenes items={items} /> : <Recepciones items={items} />}
+      {tab === 'requisiciones' ? <Requisiciones items={items} /> : tab === 'ordenes' ? <Ordenes items={items} /> : tab === 'recepciones' ? <Recepciones items={items} /> : <Facturas items={items} />}
     </div>
   );
 }
@@ -414,6 +415,153 @@ function Recepciones({ items }: { items: Item[] }) {
                     <td>{r.fecha}</td>
                     <td>{r.detalles.map((d) => d.cantidadRecibida).join(', ')}</td>
                     <td className="muted">{r.observaciones || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+interface FacturaDetalle { id: string; ordenDetalleId: string; itemId: string; cantidad: string; precioUnitario: string; descuento: string; subtotal: string; }
+interface Factura { id: string; proveedorId: string; numeroFacturaProveedor: string; fechaEmision: string; fechaVencimiento: string | null; estado: string; monedaCodigo: string; total: string; observaciones: string | null; detalles: FacturaDetalle[]; }
+interface Cxp { id: string; facturaId: string; fechaVencimiento: string; montoTotal: string; saldoPendiente: string; estado: string; }
+
+function Facturas({ items }: { items: Item[] }) {
+  const [ordenes, setOrdenes] = useState<Orden[]>([]);
+  const [facturas, setFacturas] = useState<Factura[]>([]);
+  const [ordenId, setOrdenId] = useState('');
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [form, setForm] = useState({ numeroFacturaProveedor: '', fechaEmision: hoy(), fechaVencimiento: '', observaciones: '' });
+  const [lineas, setLineas] = useState<Record<string, { cantidad: string; precioUnitario: string; descuento: string; seleccionado: boolean }>>({});
+  const [guardando, setGuardando] = useState(false);
+
+  async function cargar() {
+    setCargando(true); setError(null);
+    try {
+      const [o, f] = await Promise.all([api<Orden[]>('/compras/ordenes'), api<Factura[]>('/compras/facturas')]);
+      setOrdenes(o); setFacturas(f);
+      if (!ordenId && o.length > 0) setOrdenId(o[0].id);
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cargar datos'); }
+    finally { setCargando(false); }
+  }
+  useEffect(() => { void cargar(); }, []);
+
+  const orden = ordenes.find((o) => o.id === ordenId);
+  useEffect(() => {
+    if (!orden) { setLineas({}); return; }
+    const next: typeof lineas = {};
+    for (const d of orden.detalles) next[d.id] = { cantidad: d.cantidad, precioUnitario: d.precioUnitario, descuento: d.descuento, seleccionado: true };
+    setLineas(next);
+  }, [ordenId]);
+
+  const nombreItem = (id: string) => { const it = items.find((i) => i.id === id); return it ? `${it.codigo} — ${it.nombre}` : id.slice(0, 8) + '…'; };
+
+  async function registrar(e: React.FormEvent) {
+    e.preventDefault(); if (!orden) return;
+    setGuardando(true); setError(null); setAviso(null);
+    try {
+      const detalles = orden.detalles.filter((d) => lineas[d.id]?.seleccionado).map((d) => ({
+        ordenDetalleId: d.id,
+        itemId: d.itemId,
+        cantidad: lineas[d.id]?.cantidad ?? d.cantidad,
+        precioUnitario: lineas[d.id]?.precioUnitario ?? d.precioUnitario,
+        descuento: lineas[d.id]?.descuento ?? d.descuento ?? '0',
+      }));
+      if (detalles.length === 0) { setError('Seleccioná al menos una línea.'); return; }
+      const res = await api<{ factura: Factura; cxp: Cxp | null }>('/compras/facturas', {
+        method: 'POST',
+        body: JSON.stringify({
+          proveedorId: orden.proveedorId,
+          numeroFacturaProveedor: form.numeroFacturaProveedor,
+          fechaEmision: form.fechaEmision,
+          fechaVencimiento: form.fechaVencimiento || undefined,
+          monedaCodigo: orden.monedaCodigo,
+          observaciones: form.observaciones || undefined,
+          ordenIds: [orden.id],
+          detalles,
+        }),
+      });
+      const extra = res.cxp ? ` CxP generada (vence ${res.cxp.fechaVencimiento}, saldo ${res.cxp.saldoPendiente}).` : res.factura.estado === 'revision_discrepancia' ? ' Quedó en revisión por discrepancia (RN-COM-01).' : '';
+      setAviso(`Factura registrada (${res.factura.estado}).${extra}`);
+      setForm({ numeroFacturaProveedor: '', fechaEmision: hoy(), fechaVencimiento: '', observaciones: '' });
+      await cargar();
+    } catch (e) { setError(e instanceof ApiError ? e.message : 'Error al registrar factura'); }
+    finally { setGuardando(false); }
+  }
+
+  return (
+    <div className="grid">
+      <section className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3>Registrar factura de proveedor</h3>
+          <button className="btn-secundario" onClick={() => void cargar()}>Actualizar</button>
+        </div>
+        {cargando ? <p className="muted">Cargando…</p> : (
+          <form className="form" onSubmit={registrar}>
+            <label className="campo"><span>Orden de compra</span>
+              <select value={ordenId} onChange={(e) => setOrdenId(e.target.value)} required>
+                <option value="">Seleccionar orden…</option>
+                {ordenes.map((o) => <option key={o.id} value={o.id}>{o.fecha} · {o.id.slice(0, 8)}… · {o.estado} · {o.monedaCodigo} {o.total}</option>)}
+              </select>
+            </label>
+            <div className="fila">
+              <label className="campo"><span>N° factura proveedor</span><input value={form.numeroFacturaProveedor} onChange={(e) => setForm((f) => ({ ...f, numeroFacturaProveedor: e.target.value }))} required /></label>
+              <label className="campo"><span>Fecha emisión</span><input type="date" value={form.fechaEmision} onChange={(e) => setForm((f) => ({ ...f, fechaEmision: e.target.value }))} required /></label>
+              <label className="campo"><span>Vence (opcional)</span><input type="date" value={form.fechaVencimiento} onChange={(e) => setForm((f) => ({ ...f, fechaVencimiento: e.target.value }))} /></label>
+            </div>
+            <label className="campo"><span>Observaciones</span><input value={form.observaciones} onChange={(e) => setForm((f) => ({ ...f, observaciones: e.target.value }))} /></label>
+            {orden && (
+              <div className="campo">
+                <span>Líneas (desde OC)</span>
+                <div className="tabla-wrap">
+                  <table className="tabla">
+                    <thead><tr><th></th><th>Ítem</th><th>Cant.</th><th>Precio</th><th>Desc.</th></tr></thead>
+                    <tbody>
+                      {orden.detalles.map((d) => {
+                        const l = lineas[d.id];
+                        if (!l) return null;
+                        return (
+                          <tr key={d.id}>
+                            <td><input type="checkbox" checked={l.seleccionado} onChange={(e) => setLineas((s) => ({ ...s, [d.id]: { ...s[d.id], seleccionado: e.target.checked } }))} /></td>
+                            <td>{nombreItem(d.itemId)}</td>
+                            <td><input style={{ width: 90 }} value={l.cantidad} onChange={(e) => setLineas((s) => ({ ...s, [d.id]: { ...s[d.id], cantidad: e.target.value } }))} /></td>
+                            <td><input style={{ width: 90 }} value={l.precioUnitario} onChange={(e) => setLineas((s) => ({ ...s, [d.id]: { ...s[d.id], precioUnitario: e.target.value } }))} /></td>
+                            <td><input style={{ width: 90 }} value={l.descuento} onChange={(e) => setLineas((s) => ({ ...s, [d.id]: { ...s[d.id], descuento: e.target.value } }))} /></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="muted" style={{ marginTop: 8 }}>La tolerancia de matching (RN-COM-01) y la generación de CxP (RN-COM-02) se aplican en el servidor.</p>
+              </div>
+            )}
+            <button type="submit" className="btn-primario" disabled={guardando || !orden}>{guardando ? 'Guardando…' : 'Registrar factura'}</button>
+          </form>
+        )}
+        {error && <div className="alerta error" style={{ marginTop: 12 }}>{error}</div>}
+        {aviso && <div className="alerta ok" style={{ marginTop: 12 }}>{aviso}</div>}
+      </section>
+
+      <section className="card">
+        <h3>Facturas registradas</h3>
+        {facturas.length === 0 ? <p className="muted">Sin facturas.</p> : (
+          <div className="tabla-wrap">
+            <table className="tabla">
+              <thead><tr><th>Fecha</th><th>N° proveedor</th><th>Estado</th><th>Total</th></tr></thead>
+              <tbody>
+                {facturas.map((f) => (
+                  <tr key={f.id}>
+                    <td>{f.fechaEmision}</td>
+                    <td>{f.numeroFacturaProveedor}</td>
+                    <td><span className={`badge estado-${f.estado === 'aprobado' ? 'activo' : f.estado === 'anulado' ? 'bloqueado' : 'suspendido'}`}>{f.estado}</span></td>
+                    <td>{f.monedaCodigo} {f.total}</td>
                   </tr>
                 ))}
               </tbody>
