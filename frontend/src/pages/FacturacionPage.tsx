@@ -16,6 +16,10 @@ interface Nota {
   numeroCorrelativo: number; numeroControl: string; fechaEmision: string; monedaCodigo: string;
   estado: string; motivo: string | null; subtotal: string; impuestoTotal: string; total: string;
 }
+interface TransmisionDte {
+  id: string; documentoTipo: string; documentoId: string; estado: string; intentos: number;
+  ultimoError: string | null; codigoGeneracion: string | null; selloRecibido: string | null; respuesta: unknown;
+}
 
 type Linea = { itemId: string; cantidad: string; precioUnitario: string; descuento: string };
 const nuevaLinea = (): Linea => ({ itemId: '', cantidad: '1', precioUnitario: '0.00', descuento: '0.00' });
@@ -33,7 +37,7 @@ export function FacturacionPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [ordenes, setOrdenes] = useState<VentaOrden[]>([]);
   const [items, setItems] = useState<Item[]>([]);
-  const [tab, setTab] = useState<'facturas' | 'series' | 'notas'>('facturas');
+  const [tab, setTab] = useState<'facturas' | 'series' | 'notas' | 'dte'>('facturas');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -48,6 +52,8 @@ export function FacturacionPage() {
   const [notas, setNotas] = useState<Nota[]>([]);
   const [notaForm, setNotaForm] = useState({ facturaId: '', tipo: 'nota_credito', serieId: '', fechaEmision: hoy(), motivo: '' });
   const [notaLineas, setNotaLineas] = useState<Linea[]>([nuevaLinea()]);
+  const [dteFacturaId, setDteFacturaId] = useState('');
+  const [transmisiones, setTransmisiones] = useState<TransmisionDte[]>([]);
 
   async function cargar() {
     setCargando(true); setError(null);
@@ -62,6 +68,7 @@ export function FacturacionPage() {
       setFacturas(f); setSeries(s); setClientes(c); setOrdenes(o); setItems(i);
       if (!form.serieId && s.length > 0) setForm((x) => ({ ...x, serieId: s[0].id, tipoDte: s[0].tipoDte }));
       if (!notaForm.facturaId && f.length > 0) setNotaForm((x) => ({ ...x, facturaId: f[0].id }));
+      if (!dteFacturaId && f.length > 0) setDteFacturaId(f[0].id);
       if (!notaForm.serieId) {
         const ns = s.find((x) => x.activa && x.tipoDte === 'nota_credito');
         if (ns) setNotaForm((x) => ({ ...x, serieId: ns.id }));
@@ -77,6 +84,14 @@ export function FacturacionPage() {
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar las notas'); }
   }
   useEffect(() => { void cargarNotas(notaForm.facturaId); }, [notaForm.facturaId]);
+
+  async function cargarDte(documentoId: string) {
+    if (!documentoId) { setTransmisiones([]); return; }
+    try {
+      setTransmisiones(await api<TransmisionDte[]>(`/dte/transmisiones?documentoTipo=venta_factura&documentoId=${documentoId}`));
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar las transmisiones'); }
+  }
+  useEffect(() => { void cargarDte(dteFacturaId); }, [dteFacturaId]);
 
   function setLinea(i: number, k: keyof Linea, v: string) {
     setLineas((ls) => ls.map((l, idx) => idx === i ? { ...l, [k]: v } : l));
@@ -168,6 +183,20 @@ export function FacturacionPage() {
     finally { setGuardando(false); }
   }
 
+  async function transmitirDte() {
+    if (!dteFacturaId) { setError('Seleccioná una factura.'); return; }
+    setGuardando(true); setError(null); setAviso(null);
+    try {
+      const r = await api<TransmisionDte>('/dte/transmisiones', {
+        method: 'POST',
+        body: JSON.stringify({ documentoTipo: 'venta_factura', documentoId: dteFacturaId }),
+      });
+      setAviso(`Transmisión ${r.estado}${r.codigoGeneracion ? ` · ${r.codigoGeneracion}` : ''}${r.selloRecibido ? ` · sello ${r.selloRecibido}` : ''}${r.ultimoError ? ` · ${r.ultimoError}` : ''}.`);
+      await cargarDte(dteFacturaId);
+    } catch (e) { setError(e instanceof ApiError ? e.message : 'Error al transmitir DTE'); }
+    finally { setGuardando(false); }
+  }
+
   return (
     <div className="pagina">
       <div className="pagina-header">
@@ -180,6 +209,7 @@ export function FacturacionPage() {
         <button className={tab === 'facturas' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('facturas')}>Facturas</button>
         <button className={tab === 'series' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('series')}>Series fiscales</button>
         <button className={tab === 'notas' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('notas')}>Notas</button>
+        <button className={tab === 'dte' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('dte')}>DTE</button>
       </div>
 
       {tab === 'facturas' ? (
@@ -329,7 +359,7 @@ export function FacturacionPage() {
             )}
           </section>
         </div>
-      ) : (
+      ) : tab === 'notas' ? (
         <div className="grid">
           <section className="card">
             <h3>Emitir nota de crédito/débito</h3>
@@ -397,6 +427,45 @@ export function FacturacionPage() {
                       <tr key={n.id}>
                         <td>{n.numeroControl}</td><td>{n.tipo}</td><td>{n.fechaEmision}</td>
                         <td className="muted">{n.motivo ?? '—'}</td><td>{n.monedaCodigo} {n.total}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="grid">
+          <section className="card">
+            <h3>Transmisión DTE</h3>
+            <p className="muted">El adaptador configurado es <strong>noop</strong>: registra la transmisión en contingencia sin enviar a Hacienda.</p>
+            <form className="form" onSubmit={(e) => { e.preventDefault(); void transmitirDte(); }}>
+              <label className="campo"><span>Factura</span>
+                <select value={dteFacturaId} onChange={(e) => setDteFacturaId(e.target.value)} required>
+                  <option value="">Seleccionar factura…</option>
+                  {facturas.map((f) => <option key={f.id} value={f.id}>{f.numeroControl} · {clientePorId(f.clienteId)} · {f.monedaCodigo} {f.total}</option>)}
+                </select>
+              </label>
+              <button type="submit" className="btn-primario" disabled={guardando || !dteFacturaId}>{guardando ? 'Transmitiendo…' : 'Transmitir DTE'}</button>
+            </form>
+          </section>
+
+          <section className="card">
+            <h3>Historial de transmisiones</h3>
+            {transmisiones.length === 0 ? <p className="muted">Sin transmisiones para esta factura.</p> : (
+              <div className="tabla-wrap">
+                <table className="tabla">
+                  <thead><tr><th>Fecha registro</th><th>Estado</th><th>Intentos</th><th>Generación</th><th>Sello</th><th>Detalle</th></tr></thead>
+                  <tbody>
+                    {transmisiones.map((t) => (
+                      <tr key={t.id}>
+                        <td className="muted">{t.id.slice(0, 8)}…</td>
+                        <td><span className={`badge estado-${t.estado === 'aceptado' ? 'activo' : t.estado === 'rechazado' ? 'bloqueado' : 'suspendido'}`}>{t.estado}</span></td>
+                        <td>{t.intentos}</td>
+                        <td>{t.codigoGeneracion ?? '—'}</td>
+                        <td>{t.selloRecibido ?? '—'}</td>
+                        <td className="muted">{t.ultimoError ?? '—'}</td>
                       </tr>
                     ))}
                   </tbody>
