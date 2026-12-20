@@ -11,6 +11,11 @@ interface Factura {
   numeroCorrelativo: number; numeroControl: string; fechaEmision: string; monedaCodigo: string;
   tipoPago: string; estado: string; total: string; observaciones: string | null; detalles: FacturaDetalle[];
 }
+interface Nota {
+  id: string; tipo: string; clienteId: string; facturaId: string; serieId: string;
+  numeroCorrelativo: number; numeroControl: string; fechaEmision: string; monedaCodigo: string;
+  estado: string; motivo: string | null; subtotal: string; impuestoTotal: string; total: string;
+}
 
 type Linea = { itemId: string; cantidad: string; precioUnitario: string; descuento: string };
 const nuevaLinea = (): Linea => ({ itemId: '', cantidad: '1', precioUnitario: '0.00', descuento: '0.00' });
@@ -28,7 +33,7 @@ export function FacturacionPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [ordenes, setOrdenes] = useState<VentaOrden[]>([]);
   const [items, setItems] = useState<Item[]>([]);
-  const [tab, setTab] = useState<'facturas' | 'series'>('facturas');
+  const [tab, setTab] = useState<'facturas' | 'series' | 'notas'>('facturas');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -40,6 +45,9 @@ export function FacturacionPage() {
   });
   const [lineas, setLineas] = useState<Linea[]>([nuevaLinea()]);
   const [serieForm, setSerieForm] = useState({ tipoDte: 'consumidor_final', serie: '', correlativoDesde: '1', correlativoHasta: '100', activa: true });
+  const [notas, setNotas] = useState<Nota[]>([]);
+  const [notaForm, setNotaForm] = useState({ facturaId: '', tipo: 'nota_credito', serieId: '', fechaEmision: hoy(), motivo: '' });
+  const [notaLineas, setNotaLineas] = useState<Linea[]>([nuevaLinea()]);
 
   async function cargar() {
     setCargando(true); setError(null);
@@ -53,13 +61,29 @@ export function FacturacionPage() {
       ]);
       setFacturas(f); setSeries(s); setClientes(c); setOrdenes(o); setItems(i);
       if (!form.serieId && s.length > 0) setForm((x) => ({ ...x, serieId: s[0].id, tipoDte: s[0].tipoDte }));
+      if (!notaForm.facturaId && f.length > 0) setNotaForm((x) => ({ ...x, facturaId: f[0].id }));
+      if (!notaForm.serieId) {
+        const ns = s.find((x) => x.activa && x.tipoDte === 'nota_credito');
+        if (ns) setNotaForm((x) => ({ ...x, serieId: ns.id }));
+      }
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cargar facturación'); }
     finally { setCargando(false); }
   }
   useEffect(() => { void cargar(); }, []);
 
+  async function cargarNotas(facturaId: string) {
+    if (!facturaId) { setNotas([]); return; }
+    try { setNotas(await api<Nota[]>(`/ventas/notas?facturaId=${facturaId}`)); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar las notas'); }
+  }
+  useEffect(() => { void cargarNotas(notaForm.facturaId); }, [notaForm.facturaId]);
+
   function setLinea(i: number, k: keyof Linea, v: string) {
     setLineas((ls) => ls.map((l, idx) => idx === i ? { ...l, [k]: v } : l));
+  }
+
+  function setNotaLinea(i: number, k: keyof Linea, v: string) {
+    setNotaLineas((ls) => ls.map((l, idx) => idx === i ? { ...l, [k]: v } : l));
   }
 
   function clientePorId(id: string) {
@@ -119,6 +143,31 @@ export function FacturacionPage() {
     finally { setGuardando(false); }
   }
 
+  async function emitirNota(e: React.FormEvent) {
+    e.preventDefault(); setGuardando(true); setError(null); setAviso(null);
+    const factura = facturas.find((f) => f.id === notaForm.facturaId);
+    if (!factura) { setError('Seleccioná una factura.'); setGuardando(false); return; }
+    try {
+      const n = await api<Nota>('/ventas/notas', {
+        method: 'POST',
+        body: JSON.stringify({
+          tipo: notaForm.tipo,
+          clienteId: factura.clienteId,
+          facturaId: factura.id,
+          serieId: notaForm.serieId,
+          fechaEmision: notaForm.fechaEmision,
+          motivo: notaForm.motivo || undefined,
+          detalles: notaLineas.map((l) => ({ itemId: l.itemId, cantidad: l.cantidad, precioUnitario: l.precioUnitario, descuento: l.descuento || '0' })),
+        }),
+      });
+      setAviso(`${n.tipo === 'nota_credito' ? 'Nota de crédito' : 'Nota de débito'} ${n.numeroControl} emitida (${n.monedaCodigo} ${n.total}).`);
+      setNotaForm((x) => ({ ...x, motivo: '' }));
+      setNotaLineas([nuevaLinea()]);
+      await Promise.all([cargar(), cargarNotas(factura.id)]);
+    } catch (e) { setError(e instanceof ApiError ? e.message : 'Error al emitir nota'); }
+    finally { setGuardando(false); }
+  }
+
   return (
     <div className="pagina">
       <div className="pagina-header">
@@ -130,6 +179,7 @@ export function FacturacionPage() {
       <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         <button className={tab === 'facturas' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('facturas')}>Facturas</button>
         <button className={tab === 'series' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('series')}>Series fiscales</button>
+        <button className={tab === 'notas' ? 'btn-primario' : 'btn-secundario'} onClick={() => setTab('notas')}>Notas</button>
       </div>
 
       {tab === 'facturas' ? (
@@ -230,7 +280,7 @@ export function FacturacionPage() {
             )}
           </section>
         </div>
-      ) : (
+      ) : tab === 'series' ? (
         <div className="grid">
           <section className="card">
             <h3>Nueva serie fiscal</h3>
@@ -271,6 +321,82 @@ export function FacturacionPage() {
                         <td>{s.serie}</td><td>{s.tipoDte}</td><td>{s.correlativoActual}</td>
                         <td>{s.correlativoDesde} – {s.correlativoHasta}</td>
                         <td><span className={`badge estado-${s.activa ? 'activo' : 'bloqueado'}`}>{s.activa ? 'activa' : 'inactiva'}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="grid">
+          <section className="card">
+            <h3>Emitir nota de crédito/débito</h3>
+            {cargando ? <p className="muted">Cargando…</p> : (
+              <form className="form" onSubmit={emitirNota}>
+                <div className="fila">
+                  <label className="campo"><span>Factura</span>
+                    <select value={notaForm.facturaId} onChange={(e) => setNotaForm((x) => ({ ...x, facturaId: e.target.value }))} required>
+                      <option value="">Seleccionar factura…</option>
+                      {facturas.map((f) => <option key={f.id} value={f.id}>{f.numeroControl} · {clientePorId(f.clienteId)} · {f.monedaCodigo} {f.total}</option>)}
+                    </select>
+                  </label>
+                  <label className="campo"><span>Tipo de nota</span>
+                    <select value={notaForm.tipo} onChange={(e) => {
+                      const tipo = e.target.value;
+                      const s = series.find((x) => x.activa && x.tipoDte === tipo);
+                      setNotaForm((x) => ({ ...x, tipo, serieId: s?.id ?? '' }));
+                    }} required>
+                      <option value="nota_credito">Nota de crédito</option>
+                      <option value="nota_debito">Nota de débito</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="fila">
+                  <label className="campo"><span>Serie fiscal</span>
+                    <select value={notaForm.serieId} onChange={(e) => setNotaForm((x) => ({ ...x, serieId: e.target.value }))} required>
+                      <option value="">Seleccionar serie…</option>
+                      {series.filter((s) => s.activa && s.tipoDte === notaForm.tipo).map((s) => <option key={s.id} value={s.id}>{s.serie} · próx. {s.correlativoActual + 1}</option>)}
+                    </select>
+                  </label>
+                  <label className="campo"><span>Emisión</span><input type="date" value={notaForm.fechaEmision} onChange={(e) => setNotaForm((x) => ({ ...x, fechaEmision: e.target.value }))} required /></label>
+                </div>
+                <label className="campo"><span>Motivo</span><input value={notaForm.motivo} onChange={(e) => setNotaForm((x) => ({ ...x, motivo: e.target.value }))} /></label>
+                <div className="campo">
+                  <span>Detalle</span>
+                  {notaLineas.map((l, i) => (
+                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 8, marginBottom: 8 }}>
+                      <select value={l.itemId} onChange={(e) => setNotaLinea(i, 'itemId', e.target.value)} required>
+                        <option value="">Ítem…</option>
+                        {items.map((it) => <option key={it.id} value={it.id}>{it.codigo} — {it.nombre}</option>)}
+                      </select>
+                      <input placeholder="Cant." value={l.cantidad} onChange={(e) => setNotaLinea(i, 'cantidad', e.target.value)} required />
+                      <input placeholder="Precio" value={l.precioUnitario} onChange={(e) => setNotaLinea(i, 'precioUnitario', e.target.value)} required />
+                      <input placeholder="Desc." value={l.descuento} onChange={(e) => setNotaLinea(i, 'descuento', e.target.value)} />
+                    </div>
+                  ))}
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" className="btn-secundario" onClick={() => setNotaLineas((ls) => [...ls, nuevaLinea()])}>+ Línea</button>
+                    {notaLineas.length > 1 && <button type="button" className="btn-secundario" onClick={() => setNotaLineas((ls) => ls.slice(0, -1))}>Quitar</button>}
+                  </div>
+                </div>
+                <button type="submit" className="btn-primario" disabled={guardando || !notaForm.facturaId || !notaForm.serieId}>{guardando ? 'Guardando…' : 'Emitir nota'}</button>
+              </form>
+            )}
+          </section>
+
+          <section className="card">
+            <h3>Notas de la factura</h3>
+            {notas.length === 0 ? <p className="muted">Sin notas para esta factura.</p> : (
+              <div className="tabla-wrap">
+                <table className="tabla">
+                  <thead><tr><th>Control</th><th>Tipo</th><th>Fecha</th><th>Motivo</th><th>Total</th></tr></thead>
+                  <tbody>
+                    {notas.map((n) => (
+                      <tr key={n.id}>
+                        <td>{n.numeroControl}</td><td>{n.tipo}</td><td>{n.fechaEmision}</td>
+                        <td className="muted">{n.motivo ?? '—'}</td><td>{n.monedaCodigo} {n.total}</td>
                       </tr>
                     ))}
                   </tbody>
