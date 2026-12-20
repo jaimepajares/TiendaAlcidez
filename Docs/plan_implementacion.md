@@ -69,13 +69,13 @@ Objetivo: cotizaciones, órdenes de venta con validación de crédito, facturaci
 
 | ID | Tarea | Entregables | Aceptación |
 | :--- | :--- | :--- | :--- |
-| **T18** | Lista de precios por ítem | `lista_precio_detalle` + migración + repo + integración | Upsert/listado/búsqueda por lista/ítem |
+| **T18** | Lista de precios por ítem | `lista_precio_detalle` + migración + repo + integración + API HTTP + pestaña en catálogo | Upsert/listado/búsqueda por lista/ítem |
 | **T19** | Cotización de venta | Entidad `VentaCotizacion` + detalles; vigencia y transición a convertida; migración | Integración contra PostgreSQL real |
 | **T20** | Orden de venta + RN-VEN-01 | Entidad `VentaOrden` + CxC documento mínimo; validación de crédito (saldo CxC + confirmadas no facturadas + nueva orden) con aprobación `venta.credito.aprobar`; migración | Integración: excede límite exige aprobación; dentro de límite permite |
 | **T21** | Serie/correlativo + factura | `venta_serie` + `venta_factura`/detalle; correlativo atómico (`UPDATE...RETURNING`); factura CF/CCF inmutable (emitida/anulada) | Integración: correlativos únicos bajo concurrencia; serie agotada rechazada; factura no se elimina |
 | **T22** | CxC + notas | Factura a crédito genera `cxc_documento` en la misma transacción (RN-VEN-02); notas crédito/débito referencian factura; migración | Integración: CxC correcto; notas vinculadas a factura |
-| **T23** | DTE puerto/noop | `DtePort` + `NoopDteAdapter` + `dte_transmision` (pendiente/enviado/aceptado/rechazado/contingencia) | Test unitario del adaptador noop |
-| **T24** | Cierre Fase 3 | Permisos `venta.*`, README/plan, verificación local | `typecheck`/`test`/`build` en verde |
+| **T23** | DTE puerto/noop | `DtePort` + `NoopDteAdapter` + `dte_transmision` (pendiente/enviado/aceptado/rechazado/contingencia) + API HTTP + pestaña en facturación | Test unitario del adaptador noop |
+| **T24** | Cierre Fase 3 | Permisos `venta.*` sembrados, README con las APIs de Fase 3, verificación local | `typecheck`/`test`/`build` en verde |
 
 ### Reglas cubiertas en Fase 3
 

@@ -2,7 +2,7 @@
 
 Backend del ERP de TiendaAlcidez: API HTTP con Fastify + Drizzle ORM sobre PostgreSQL, con arquitectura hexagonal (dominio, aplicación, infraestructura e interfaces).
 
-Estado actual: **Fase 4 - Finanzas completada** (Fase 1-3 + aging/mora con suspensión automática RN-CLI-03, cobros CxC con aplicación, pagos CxP con validación de cuenta homologada RN-PROV-02, consultas de aging CxC y CxP pendientes). Ver `Docs/plan_implementacion.md` para el plan por fases.
+Estado actual: **Fase 4 - Finanzas completada** (Fase 1-3 + aging/mora con suspensión automática RN-CLI-03, cobros CxC con aplicación, pagos CxP con validación de cuenta homologada RN-PROV-02, consultas de aging CxC y CxP pendientes). Fase 3 incluye listas de precios por ítem y transmisión DTE por puerto (adaptador `noop`) expuestas en HTTP. Ver `Docs/plan_implementacion.md` para el plan por fases.
 
 ## Requisitos
 
@@ -119,6 +119,42 @@ x-usuario-id: 00000000-0000-4000-8000-000000000001   (rol Administrador)
 | POST   | `/compras/ordenes/:id/anular`     | `compra.orden.aprobar` |
 
 Notas de negocio (Fase 2): una OC no se autoriza para proveedor `inactivo`/`bloqueado` (RN-PROV-01). La recepción de mercadería es transaccional, no excede lo ordenado y actualiza la OC a parcial/completado. La factura de proveedor aplica 3-way matching con tolerancia configurable (`tolerancia_matching_pct`, por defecto 2%) y marca `revision_discrepancia` fuera de tolerancia (RN-COM-01); si la factura aprobada es a crédito genera CxP con vencimiento = emisión + días de plazo del proveedor (RN-COM-02).
+
+### Listas de precio (Fase 3)
+
+| Método | Ruta | Observación |
+| :----- | :--- | :---------- |
+| GET | `/catalogo/listas-precio` | lectura |
+| GET | `/catalogo/listas-precio/:listaPrecioId/detalles` | lectura |
+| GET | `/catalogo/listas-precio/:listaPrecioId/detalles/:itemId` | lectura; `404` si el ítem no tiene precio |
+| PUT | `/catalogo/listas-precio/:listaPrecioId/detalles` | `x-usuario-id` para auditoría; precio decimal no negativo con hasta 4 decimales |
+
+### Ventas y DTE (Fase 3)
+
+| Método | Ruta | Observación |
+| :----- | :--- | :---------- |
+| POST | `/ventas/cotizaciones` | `x-usuario-id` para auditoría |
+| GET | `/ventas/cotizaciones` | lectura |
+| GET | `/ventas/cotizaciones/:id` | lectura |
+| POST | `/ventas/cotizaciones/:id/aprobar` | `x-usuario-id` para auditoría |
+| POST | `/ventas/cotizaciones/:id/anular` | `x-usuario-id` para auditoría |
+| POST | `/ventas/ordenes` | exceso de crédito exige `venta.credito.aprobar` (RN-VEN-01) |
+| GET | `/ventas/ordenes` | lectura |
+| GET | `/ventas/ordenes/:id` | lectura |
+| POST | `/ventas/ordenes/:id/confirmar` | `x-usuario-id` para auditoría |
+| POST | `/ventas/ordenes/:id/anular` | `x-usuario-id` para auditoría |
+| POST | `/ventas/facturas/series` | `x-usuario-id` para auditoría |
+| GET | `/ventas/facturas/series` | lectura |
+| POST | `/ventas/facturas` | correlativo atómico; emite factura CF/CCF inmutable |
+| GET | `/ventas/facturas` | lectura |
+| GET | `/ventas/facturas/:id` | lectura |
+| POST | `/ventas/facturas/:id/anular` | `x-usuario-id` para auditoría |
+| POST | `/ventas/notas` | nota de crédito/débito referenciada a una factura |
+| GET | `/ventas/notas` | lectura; filtro `?facturaId=` |
+| POST | `/dte/transmisiones` | `x-usuario-id`; registra el resultado del adaptador |
+| GET | `/dte/transmisiones` | filtros `?documentoTipo=venta_factura&documentoId=` |
+
+Los permisos `venta.crear`, `venta.credito.aprobar`, `venta.emitir`, `venta.anular` y `venta.nota` están sembrados en RBAC; hoy RN-VEN-01 es la regla que los aplica desde el caso de uso. El adaptador DTE configurado es `noop`: registra la transmisión en contingencia sin enviar a Hacienda.
 
 Respuestas de error comunes: `400` validación, `401` falta `x-usuario-id`, `403` permiso insuficiente, `404` no encontrado, `409` identificador fiscal duplicado.
 
