@@ -19,6 +19,7 @@ export interface EmitirVentaFacturaInput {
 
 export interface VentaFacturaRepositoryPort {
   crearSerie(input: CrearVentaSerieInput): Promise<VentaSerieRecord>;
+  listarSeries(): Promise<VentaSerieRecord[]>;
   /** Emite factura asignando correlativo de forma atómica (sin huecos por concurrencia). */
   emitir(input: EmitirVentaFacturaInput): Promise<VentaFactura>;
   buscarPorId(id: string): Promise<VentaFactura | null>;

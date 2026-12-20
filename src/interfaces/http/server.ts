@@ -15,6 +15,7 @@ import { registerVentaOrdenRoutes, type VentaOrdenUseCases } from './routes/vent
 import { registerVentaCotizacionRoutes, type VentaCotizacionUseCases } from './routes/venta-cotizaciones';
 import { registerCompraRecepcionRoutes, type CompraRecepcionUseCases } from './routes/compra-recepciones';
 import { registerCompraFacturaRoutes, type CompraFacturaUseCases } from './routes/compra-facturas';
+import { registerVentaFacturaRoutes, type VentaFacturaUseCases } from './routes/venta-facturas';
 
 export interface ServerDependencies {
   config: AppConfig;
@@ -30,6 +31,7 @@ export interface ServerDependencies {
   ventaCotizaciones?: VentaCotizacionUseCases;
   compraRecepciones?: CompraRecepcionUseCases;
   compraFacturas?: CompraFacturaUseCases;
+  ventaFacturas?: VentaFacturaUseCases;
 }
 
 /**
@@ -101,6 +103,10 @@ export function buildServer(deps: ServerDependencies): FastifyInstance {
 
   if (deps.compraFacturas) {
     registerCompraFacturaRoutes(app, deps.compraFacturas);
+  }
+
+  if (deps.ventaFacturas) {
+    registerVentaFacturaRoutes(app, deps.ventaFacturas);
   }
 
   return app;

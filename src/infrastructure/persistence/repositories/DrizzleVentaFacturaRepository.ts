@@ -54,6 +54,11 @@ export class DrizzleVentaFacturaRepository implements VentaFacturaRepositoryPort
     return this.mapSerie(row!);
   }
 
+  async listarSeries(): Promise<VentaSerieRecord[]> {
+    const rows = await this.db.select().from(schema.ventaSerie).orderBy(asc(schema.ventaSerie.serie));
+    return rows.map((r) => this.mapSerie(r));
+  }
+
   async emitir(input: EmitirVentaFacturaInput): Promise<VentaFactura> {
     const factura = await this.db.transaction(async (tx) => {
       const [serie] = await tx
