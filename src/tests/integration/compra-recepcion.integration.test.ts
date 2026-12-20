@@ -83,7 +83,8 @@ describe.skipIf(!testDatabaseUrl)('Recepciones de mercadería contra PostgreSQL 
       { itemId: itemA, cantidad: '10' },
       { itemId: itemB, cantidad: '4' },
     ]);
-    const [lineaA, lineaB] = orden.detalles;
+    const lineaA = orden.detalles.find((d) => d.itemId === itemA)!;
+    const lineaB = orden.detalles.find((d) => d.itemId === itemB)!;
 
     const parcial = CompraRecepcion.crear({
       ordenId: orden.id,

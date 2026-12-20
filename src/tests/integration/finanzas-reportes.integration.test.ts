@@ -43,7 +43,7 @@ describe.skipIf(!testDatabaseUrl)('Consultas financieras (aging CxC y CxP pendie
     expect(aging[0]!.diasMora).toBe(43);
     expect(aging[0]!.clienteId).toBe(cliente!.id);
 
-    const [prov] = await db.insert(schema.proveedor).values({ tipoPersona: 'juridica', razonSocial: 'Prov Reporte' } as any).returning();
+    const [prov] = await db.insert(schema.proveedor).values({ tipoPersona: 'juridica', razonSocial: 'Prov Reporte', monedaCodigo: 'USD' }).returning();
     const [factura] = await db.insert(schema.compraFactura).values({
       proveedorId: prov!.id,
       numeroFacturaProveedor: 'F-REP-1',

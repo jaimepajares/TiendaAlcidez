@@ -8,6 +8,7 @@ import { ForbiddenError } from '../../domain/errors/ForbiddenError';
 import { DrizzlePermissionRepository } from '../../infrastructure/persistence/repositories/DrizzlePermissionRepository';
 import * as schema from '../../infrastructure/persistence/schema';
 import { seedRbac } from '../../infrastructure/persistence/seeds/seed-rbac';
+import { permisos as permisosSeed, roles as rolesSeed, usuarios as usuariosSeed } from '../../infrastructure/persistence/seeds/rbac.data';
 
 /**
  * Integración real contra PostgreSQL. Requiere `TEST_DATABASE_URL` apuntando a
@@ -62,10 +63,10 @@ describe.skipIf(!testDatabaseUrl)('RBAC contra PostgreSQL real', () => {
     await seedRbac(db);
 
     await expect(contarTodo()).resolves.toEqual({
-      permisos: 4,
-      roles: 6,
-      asignaciones: 9,
-      usuarios: 1,
+      permisos: permisosSeed.length,
+      roles: rolesSeed.length,
+      asignaciones: rolesSeed.reduce((total, rol) => total + rol.permisos.length, 0),
+      usuarios: usuariosSeed.length,
     });
   }, 60_000);
 
@@ -73,10 +74,10 @@ describe.skipIf(!testDatabaseUrl)('RBAC contra PostgreSQL real', () => {
     await seedRbac(db);
 
     await expect(contarTodo()).resolves.toEqual({
-      permisos: 4,
-      roles: 6,
-      asignaciones: 9,
-      usuarios: 1,
+      permisos: permisosSeed.length,
+      roles: rolesSeed.length,
+      asignaciones: rolesSeed.reduce((total, rol) => total + rol.permisos.length, 0),
+      usuarios: usuariosSeed.length,
     });
   }, 60_000);
 
@@ -107,21 +108,20 @@ describe.skipIf(!testDatabaseUrl)('RBAC contra PostgreSQL real', () => {
       { usuarioId: inactivo!.id, rolId: rolId('Administrador') },
     ]);
 
-    const todos = [
-      'cliente.crear',
-      'cliente.credito.aprobar',
-      'proveedor.crear',
-      'proveedor.cuenta.aprobar',
-    ];
+    const todos = permisosSeed.map((permiso) => permiso.codigo).sort();
+    const permisosVentas = rolesSeed
+      .find((rol) => rol.nombre === 'Ventas')!
+      .permisos.slice()
+      .sort();
 
     await expect(repository.listPermissionCodesForUser(admin!.id)).resolves.toEqual(todos);
     for (const codigo of todos) {
       await expect(guard.has(admin!.id, codigo)).resolves.toBe(true);
     }
 
-    await expect(repository.listPermissionCodesForUser(ventas!.id)).resolves.toEqual([
-      'cliente.crear',
-    ]);
+    await expect(repository.listPermissionCodesForUser(ventas!.id)).resolves.toEqual(
+      permisosVentas,
+    );
     await expect(guard.has(ventas!.id, 'cliente.crear')).resolves.toBe(true);
     await expect(guard.has(ventas!.id, 'cliente.credito.aprobar')).resolves.toBe(false);
     await expect(guard.assert(ventas!.id, 'cliente.credito.aprobar')).rejects.toBeInstanceOf(

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DrizzleCatalogRepository } from '../../infrastructure/persistence/repositories/DrizzleCatalogRepository';
 import * as schema from '../../infrastructure/persistence/schema';
 import { seedCatalogs } from '../../infrastructure/persistence/seeds/seed-catalogs';
+import { parametrosSistema } from '../../infrastructure/persistence/seeds/catalogs.data';
 
 /**
  * Integración real contra PostgreSQL (T10).
@@ -51,11 +52,11 @@ describe.skipIf(!testDatabaseUrl)('ítems y parámetros contra PostgreSQL real',
     });
 
     const [total] = await db.select({ total: count() }).from(schema.parametroSistema);
-    expect(Number(total?.total ?? 0)).toBe(1);
+    expect(Number(total?.total ?? 0)).toBe(parametrosSistema.length);
 
     await seedCatalogs(db);
     const [totalLuego] = await db.select({ total: count() }).from(schema.parametroSistema);
-    expect(Number(totalLuego?.total ?? 0)).toBe(1);
+    expect(Number(totalLuego?.total ?? 0)).toBe(parametrosSistema.length);
   }, 60_000);
 
   it('lee ítems activos por repositorio', async () => {

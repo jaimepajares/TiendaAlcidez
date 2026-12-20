@@ -10,6 +10,7 @@ import { DrizzleVentaOrdenRepository } from '../../infrastructure/persistence/re
 import * as schema from '../../infrastructure/persistence/schema';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const USUARIO = '11111111-1111-4111-8111-111111111111';
 
 class FakePermissions implements PermissionRepositoryPort {
   constructor(private readonly allowed: Set<string>) {}
@@ -77,7 +78,7 @@ describe.skipIf(!testDatabaseUrl)('Orden de venta y RN-VEN-01 contra PostgreSQL 
     const sinAprobacion = new CrearVentaOrden(ordenRepo, clienteRepo, new PermissionGuard(new FakePermissions(new Set())));
     await expect(
       sinAprobacion.ejecutar({
-        usuarioId: 'u1',
+        usuarioId: USUARIO,
         clienteId,
         fecha: '2026-12-06',
         tipoPago: 'credito',
@@ -88,7 +89,7 @@ describe.skipIf(!testDatabaseUrl)('Orden de venta y RN-VEN-01 contra PostgreSQL 
 
     const conAprobacion = new CrearVentaOrden(ordenRepo, clienteRepo, new PermissionGuard(new FakePermissions(new Set(['venta.credito.aprobar']))));
     const creada = await conAprobacion.ejecutar({
-      usuarioId: 'u1',
+      usuarioId: USUARIO,
       clienteId,
       fecha: '2026-12-06',
       tipoPago: 'credito',
@@ -105,7 +106,7 @@ describe.skipIf(!testDatabaseUrl)('Orden de venta y RN-VEN-01 contra PostgreSQL 
     }).returning();
     const uc = new CrearVentaOrden(ordenRepo, clienteRepo, new PermissionGuard(new FakePermissions(new Set())));
     const creada = await uc.ejecutar({
-      usuarioId: 'u1',
+      usuarioId: USUARIO,
       clienteId: cli!.id,
       fecha: '2026-12-06',
       tipoPago: 'credito',

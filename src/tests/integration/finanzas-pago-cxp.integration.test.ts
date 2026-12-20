@@ -28,9 +28,9 @@ describe.skipIf(!testDatabaseUrl)('Pago CxP con aplicación y RN-PROV-02 (T27)',
     await db.insert(schema.moneda).values({ codigo: 'USD', nombre: 'Dólar', simbolo: '$', decimales: 2 }).onConflictDoNothing();
     const [banco] = await db.insert(schema.banco).values({ nombre: 'Banco Test', activo: true }).returning();
     bancoId = banco!.id;
-    const [prov] = await db.insert(schema.proveedor).values({ tipoPersona: 'juridica', razonSocial: 'Proveedor Uno' } as any).returning();
+    const [prov] = await db.insert(schema.proveedor).values({ tipoPersona: 'juridica', razonSocial: 'Proveedor Uno', monedaCodigo: 'USD' }).returning();
     proveedorId = prov!.id;
-    const [prov2] = await db.insert(schema.proveedor).values({ tipoPersona: 'juridica', razonSocial: 'Proveedor Dos' } as any).returning();
+    const [prov2] = await db.insert(schema.proveedor).values({ tipoPersona: 'juridica', razonSocial: 'Proveedor Dos', monedaCodigo: 'USD' }).returning();
     proveedorOtroId = prov2!.id;
   }, 120_000);
 
